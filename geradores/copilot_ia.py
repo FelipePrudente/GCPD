@@ -133,10 +133,14 @@ def _coletar_resposta(token, conversa_id, usuario_id, watermark_inicial=None, ti
     raise RuntimeError("O agente do Copilot Studio não respondeu a tempo.")
 
 
-def responder_copilot(prompt, timeout=45):
-    """Envia o prompt ao agente publicado e devolve (texto, fonte)."""
+def responder_copilot(prompt, timeout=45, secret=None, agent_name=None):
+    """Envia o prompt ao agente publicado e devolve (texto, fonte).
+
+    `secret` / `agent_name` opcionais permitem apontar para outro agente
+    (ex.: Pesquisa Salarial) sem alterar o Assistente SEI padrão.
+    """
     cfg = carregar_ia_config()
-    secret = _texto(cfg.get("copilot_directline_secret"))
+    secret = _texto(secret) or _texto(cfg.get("copilot_directline_secret"))
     if not secret:
         raise ValueError(
             "Segredo Direct Line do Copilot não configurado. "
@@ -161,5 +165,23 @@ def responder_copilot(prompt, timeout=45):
     )
     if not texto:
         raise RuntimeError("Copilot Studio retornou vazio.")
-    nome = _texto(cfg.get("copilot_agent_name")) or "GCPD Assistente SEI"
+    nome = (
+        _texto(agent_name)
+        or _texto(cfg.get("copilot_agent_name"))
+        or "GCPD Assistente SEI"
+    )
     return texto, f"Copilot Studio ({nome})"
+
+
+def responder_copilot_pesquisa(prompt, timeout=60):
+    """Chama o agente Copilot dedicado à Pesquisa Salarial."""
+    cfg = carregar_ia_config()
+    secret = _texto(cfg.get("copilot_pesquisa_directline_secret"))
+    if not secret:
+        raise ValueError(
+            "Segredo Direct Line da Pesquisa Salarial não configurado. "
+            "Em Configurações → IA / API, cole o Segredo 1 do agente Pesquisa Salarial, "
+            "ou defina COPILOT_PESQUISA_DIRECTLINE_SECRET no Render."
+        )
+    nome = _texto(cfg.get("copilot_pesquisa_agent_name")) or "GCPD Pesquisa Salarial"
+    return responder_copilot(prompt, timeout=timeout, secret=secret, agent_name=nome)

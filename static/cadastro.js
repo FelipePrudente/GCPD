@@ -5581,6 +5581,9 @@ async function carregarProcessos() {
 document.getElementById("abrir-ia-abrir")?.addEventListener("click", () => {
   window.location.href = "/processo-sei-ia";
 });
+document.getElementById("abrir-pesquisa-salarial")?.addEventListener("click", () => {
+  window.location.href = "/pesquisa-salarial-ia";
+});
 
 async function retomarAberturaIaSeHouver() {
   const bruto = sessionStorage.getItem("gcpd-pos-abertura-ia");

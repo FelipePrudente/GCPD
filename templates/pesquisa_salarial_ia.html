@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>GCPD — Pesquisa Salarial</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='estilo.css') }}?v=pesquisa-salarial-ia" />
+</head>
+<body>
+<header>
+  <div class="cabecalho">
+    <p class="marca">GCPD · PRODESP</p>
+    <h1>Pesquisa Salarial</h1>
+    <p>Converse com o agente Copilot Studio especializado em faixas salariais. Informe cargo, senioridade e recorte para obter faixas, fonte e observações.</p>
+    <div class="sei-conexao" aria-live="polite">
+      <span id="sei-sessao-status">Verificando sessão…</span>
+      <a href="/" style="color:#fff;font-weight:700;">Voltar aos processos</a>
+      <button type="button" class="acao" id="sei-logout">Desconectar</button>
+    </div>
+  </div>
+</header>
+<main class="pagina-sei-ia">
+  <a class="voltar-processos" href="/">← Voltar aos processos</a>
+
+  <section id="etapa-chat" class="card-abrir-ia chat-assistente">
+    <div class="secao-topo"><h2>Assistente de Pesquisa Salarial</h2></div>
+    <div id="ps-chat-mensagens" class="chat-mensagens" aria-live="polite"></div>
+    <form id="ps-chat-form" class="chat-form" autocomplete="off">
+      <label class="sr-only" for="ps-chat-entrada">Mensagem</label>
+      <textarea id="ps-chat-entrada" rows="2" placeholder="Ex.: Analista de sistemas pleno em São Paulo, faixa CLT"></textarea>
+      <div class="barra chat-barra">
+        <a class="acao" href="/" style="text-decoration:none;">Cancelar</a>
+        <button type="button" class="acao" id="ps-chat-reiniciar">Recomeçar</button>
+        <button type="submit" class="primario" id="ps-chat-enviar">Enviar</button>
+      </div>
+    </form>
+    <p id="ps-chat-fonte" class="ajuda"></p>
+    <p id="ps-chat-mensagem" class="erro oculto" role="status" aria-live="polite"></p>
+  </section>
+</main>
+<script src="{{ url_for('static', filename='pesquisa-salarial-ia.js') }}?v=pesquisa-salarial-ia"></script>
+</body>
+</html>

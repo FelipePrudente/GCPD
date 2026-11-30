@@ -33,6 +33,7 @@
           <button type="button" class="acao perigo" id="excluir-processos-selecionados" disabled title="Excluir processos marcados">Excluir selecionados</button>
           <button type="button" class="acao" id="ir-formulario">Novo cadastro</button>
           <button type="button" class="primario" id="abrir-ia-abrir" title="Abrir processo e documento com IA">Criar Processo SEI - IA</button>
+          <button type="button" class="primario" id="abrir-pesquisa-salarial" title="Consultar faixas salariais com o agente Copilot">Pesquisa Salarial</button>
         </div>
       </div>
       <p class="ajuda">Os novos processos entram nesta grade após serem criados no SEI; o protocolo SEI é a identificação oficial e não é gerado código GCPD. Clique em uma linha para consultar o processo e os documentos. Marque um ou mais itens para excluir, ou use o ícone de lixeira em Ações.</p>
@@ -294,9 +295,16 @@
           <div class="campo"><label for="ia-modelo-google">Modelo Gemini (reserva)</label>
             <input id="ia-modelo-google" placeholder="gemini-3.5-flash-lite" autocomplete="off" />
           </div>
-          <div class="campo largo"><label for="ia-copilot-secret">Segredo Direct Line do Copilot (Segredo 1)</label>
+          <div class="campo largo"><label for="ia-copilot-secret">Segredo Direct Line do Copilot — Assistente SEI (Segredo 1)</label>
             <input id="ia-copilot-secret" type="password" placeholder="Cole o Segredo 1 do canal Web" autocomplete="off" />
             <p id="ia-copilot-status" class="ajuda"></p>
+          </div>
+          <div class="campo largo"><label for="ia-copilot-pesquisa-secret">Segredo Direct Line — Pesquisa Salarial (Segredo 1)</label>
+            <input id="ia-copilot-pesquisa-secret" type="password" placeholder="Cole o Segredo 1 do agente Pesquisa Salarial" autocomplete="off" />
+            <p id="ia-copilot-pesquisa-status" class="ajuda"></p>
+          </div>
+          <div class="campo"><label for="ia-copilot-pesquisa-nome">Nome do agente Pesquisa Salarial</label>
+            <input id="ia-copilot-pesquisa-nome" placeholder="GCPD Pesquisa Salarial" autocomplete="off" />
           </div>
           <div class="campo largo"><label for="ia-google-key">API Key do Google (opcional)</label>
             <input id="ia-google-key" type="password" placeholder="Opcional" autocomplete="off" />
@@ -1122,7 +1130,7 @@
     </div>
   </div>
 
-<script src="{{ url_for('static', filename='configuracoes-rj.js') }}?v=copilot-directline"></script>
+<script src="{{ url_for('static', filename='configuracoes-rj.js') }}?v=pesquisa-salarial-ia"></script>
 <script src="{{ url_for('static', filename='cadastro.js') }}?v=tech-match"></script>
 </body>
 </html>

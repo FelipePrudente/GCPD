@@ -20,6 +20,7 @@ import banco
 import integracao_sei
 from geradores.abertura_ia import gerar_html_secao, montar_abertura, sugerir_preenchimento_formulario
 from geradores.assistente_abertura import conversar as conversar_abertura
+from geradores.assistente_pesquisa_salarial import conversar as conversar_pesquisa_salarial
 from geradores.campo_ia import responder_campo_ia
 from geradores.ia_config import payload_ia_config, salvar_ia_config
 from geradores.certificacoes_sugestao import sugerir_certificacoes
@@ -389,6 +390,13 @@ def processo_sei_ia():
     return render_template("processo_sei_ia.html")
 
 
+@app.get("/pesquisa-salarial-ia")
+def pesquisa_salarial_ia():
+    if not _sessao_sei_atual():
+        return redirect("/")
+    return render_template("pesquisa_salarial_ia.html")
+
+
 @app.get("/api/catalogo")
 def catalogo():
     return jsonify({"tecnologias": banco.listar()})
@@ -736,6 +744,25 @@ def ia_assistente_abertura():
     except Exception as erro:
         app.logger.exception("Falha em /api/ia/assistente-abertura")
         return jsonify({"ok": False, "mensagem": f"Falha no assistente: {erro}"}), 502
+    return jsonify(resultado)
+
+
+@app.post("/api/ia/pesquisa-salarial")
+def ia_pesquisa_salarial():
+    """Chat com o agente Copilot Studio de Pesquisa Salarial."""
+    bruto = request.get_json(silent=True)
+    if not isinstance(bruto, dict):
+        bruto = {}
+    try:
+        resultado = conversar_pesquisa_salarial(
+            bruto.get("mensagem") or bruto.get("texto") or "",
+            bruto.get("historico"),
+        )
+    except ValueError as erro:
+        return jsonify({"ok": False, "mensagem": str(erro)}), 400
+    except Exception as erro:
+        app.logger.exception("Falha em /api/ia/pesquisa-salarial")
+        return jsonify({"ok": False, "mensagem": f"Falha na Pesquisa Salarial: {erro}"}), 502
     return jsonify(resultado)
 
 

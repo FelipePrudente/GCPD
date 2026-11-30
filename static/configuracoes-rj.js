@@ -1556,6 +1556,12 @@
     document.getElementById("ia-openai-key").value = "";
     const copilotSecret = document.getElementById("ia-copilot-secret");
     if (copilotSecret) copilotSecret.value = "";
+    const pesquisaSecret = document.getElementById("ia-copilot-pesquisa-secret");
+    if (pesquisaSecret) pesquisaSecret.value = "";
+    const pesquisaNome = document.getElementById("ia-copilot-pesquisa-nome");
+    if (pesquisaNome) {
+      pesquisaNome.value = corpo.copilot_pesquisa_agent_name || "GCPD Pesquisa Salarial";
+    }
     document.getElementById("ia-google-key").placeholder = corpo.google_configurado
       ? `Configurada: ${corpo.google_api_key_mascarada}`
       : "Opcional";
@@ -1566,6 +1572,11 @@
       copilotSecret.placeholder = corpo.copilot_configurado
         ? `Configurado: ${corpo.copilot_secret_mascarado}`
         : "Cole o Segredo 1 do canal Web";
+    }
+    if (pesquisaSecret) {
+      pesquisaSecret.placeholder = corpo.copilot_pesquisa_configurado
+        ? `Configurado: ${corpo.copilot_pesquisa_secret_mascarado}`
+        : "Cole o Segredo 1 do agente Pesquisa Salarial";
     }
     document.getElementById("ia-google-status").textContent = corpo.google_configurado
       ? "Chave Google já salva neste computador."
@@ -1578,6 +1589,12 @@
       copilotStatus.textContent = corpo.copilot_configurado
         ? "Segredo Direct Line do Copilot já salvo neste computador."
         : "Ainda sem Segredo Direct Line. Use o Segredo 1 em Segurança do canal Web.";
+    }
+    const pesquisaStatus = document.getElementById("ia-copilot-pesquisa-status");
+    if (pesquisaStatus) {
+      pesquisaStatus.textContent = corpo.copilot_pesquisa_configurado
+        ? "Segredo Direct Line da Pesquisa Salarial já salvo neste computador."
+        : "Ainda sem Segredo da Pesquisa Salarial. Cole o Segredo 1 do agente ou use COPILOT_PESQUISA_DIRECTLINE_SECRET no Render.";
     }
     const botao = document.getElementById("ia-config-abrir");
     if (botao) botao.textContent = corpo.pronto ? "IA pronta" : "IA / API";
@@ -1613,6 +1630,8 @@
     const googleKey = document.getElementById("ia-google-key")?.value.trim() || "";
     const openaiKey = document.getElementById("ia-openai-key")?.value.trim() || "";
     const copilotKey = document.getElementById("ia-copilot-secret")?.value.trim() || "";
+    const pesquisaKey = document.getElementById("ia-copilot-pesquisa-secret")?.value.trim() || "";
+    const pesquisaNome = document.getElementById("ia-copilot-pesquisa-nome")?.value.trim() || "";
     const corpoEnvio = {
       provedor: document.getElementById("ia-provedor")?.value || "copilot",
       modelo_google: document.getElementById("ia-modelo-google")?.value.trim() || "gemini-3.5-flash-lite",
@@ -1621,6 +1640,8 @@
     if (googleKey) corpoEnvio.google_api_key = googleKey;
     if (openaiKey) corpoEnvio.openai_api_key = openaiKey;
     if (copilotKey) corpoEnvio.copilot_directline_secret = copilotKey;
+    if (pesquisaKey) corpoEnvio.copilot_pesquisa_directline_secret = pesquisaKey;
+    if (pesquisaNome) corpoEnvio.copilot_pesquisa_agent_name = pesquisaNome;
     try {
       const resposta = await fetch("/api/config/ia", {
         method: "PUT",
