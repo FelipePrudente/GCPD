@@ -4,14 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>GCPD — Pesquisa Salarial</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='estilo.css') }}?v=pesquisa-salarial-multi" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='estilo.css') }}?v=pesquisa-salarial-word" />
 </head>
 <body>
 <header>
   <div class="cabecalho">
     <p class="marca">GCPD · PRODESP</p>
     <h1>Pesquisa Salarial</h1>
-    <p>Monte um ou mais perfis e consulte o agente Copilot Studio. A resposta vem em tabela consolidada com faixas, fonte e observações.</p>
+    <p>Monte um ou mais perfis e consulte o agente Copilot Studio. A resposta vem em tabela consolidada com faixas, fonte e observações. Depois exporte para Word sem perder a formatação.</p>
     <div class="sei-conexao" aria-live="polite">
       <span id="sei-sessao-status">Verificando sessão…</span>
       <a href="/" style="color:#fff;font-weight:700;">Voltar aos processos</a>
@@ -45,6 +45,7 @@
       <div class="barra chat-barra">
         <a class="acao" href="/" style="text-decoration:none;">Cancelar</a>
         <button type="button" class="acao" id="ps-chat-reiniciar">Recomeçar</button>
+        <button type="button" class="acao" id="ps-exportar-word" disabled title="Exporta a última pesquisa para Word (.docx)">Exportar Word</button>
         <button type="submit" class="primario" id="ps-chat-enviar">Enviar</button>
       </div>
     </form>
@@ -52,6 +53,6 @@
     <p id="ps-chat-mensagem" class="erro oculto" role="status" aria-live="polite"></p>
   </section>
 </main>
-<script src="{{ url_for('static', filename='pesquisa-salarial-ia.js') }}?v=pesquisa-salarial-multi"></script>
+<script src="{{ url_for('static', filename='pesquisa-salarial-ia.js') }}?v=pesquisa-salarial-word"></script>
 </body>
 </html>

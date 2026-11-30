@@ -1,7 +1,9 @@
 let csrfSei = "";
 let historicoChat = [];
 let enviandoChat = false;
+let exportandoWord = false;
 let perfisPesquisa = [];
+let ultimaRespostaMarkdown = "";
 
 function escHtml(texto) {
   return String(texto ?? "")
@@ -124,6 +126,12 @@ function mostrarDigitando(ativo) {
   scrollChat();
 }
 
+function atualizarBotaoExportar() {
+  const botao = document.getElementById("ps-exportar-word");
+  if (!botao) return;
+  botao.disabled = exportandoWord || enviandoChat || !String(ultimaRespostaMarkdown || "").trim();
+}
+
 function desenharPerfis() {
   const lista = document.getElementById("ps-lista-perfis");
   const botao = document.getElementById("ps-pesquisar-perfis");
@@ -139,6 +147,7 @@ function desenharPerfis() {
     `).join("");
   }
   if (botao) botao.disabled = !perfisPesquisa.length || enviandoChat;
+  atualizarBotaoExportar();
 }
 
 function montarMensagemPerfis() {
@@ -221,7 +230,11 @@ async function enviarChat({ mensagemTexto = "", silencioso = false } = {}) {
       throw new Error(corpo.mensagem || "Não foi possível falar com o agente de Pesquisa Salarial.");
     }
     historicoChat = Array.isArray(corpo.historico) ? corpo.historico : historicoChat;
-    adicionarBolha("assistente", formatarMarkdownLeve(corpo.mensagem || corpo.resposta || ""));
+    const textoAssistente = String(corpo.mensagem || corpo.resposta || "");
+    adicionarBolha("assistente", formatarMarkdownLeve(textoAssistente));
+    if (!silencioso && textoAssistente.trim()) {
+      ultimaRespostaMarkdown = textoAssistente;
+    }
     const fonte = document.getElementById("ps-chat-fonte");
     if (fonte) fonte.textContent = corpo.fonte ? `Fonte: ${corpo.fonte}` : "";
   } catch (erro) {
@@ -235,10 +248,59 @@ async function enviarChat({ mensagemTexto = "", silencioso = false } = {}) {
   }
 }
 
+async function exportarWord() {
+  if (exportandoWord) return;
+  if (!String(ultimaRespostaMarkdown || "").trim() && !historicoChat.length) {
+    mensagem("Gere uma pesquisa antes de exportar para Word.");
+    return;
+  }
+  exportandoWord = true;
+  atualizarBotaoExportar();
+  mensagem("Gerando Word…", "aviso");
+  try {
+    const resposta = await fetch("/api/ia/pesquisa-salarial/exportar-word", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        markdown: ultimaRespostaMarkdown,
+        historico: historicoChat,
+      }),
+    });
+    const tipo = resposta.headers.get("content-type") || "";
+    if (!resposta.ok) {
+      if (tipo.includes("application/json")) {
+        const corpo = await resposta.json();
+        throw new Error(corpo.mensagem || "Não foi possível exportar o Word.");
+      }
+      throw new Error(`Falha ao exportar Word (HTTP ${resposta.status}).`);
+    }
+    const blob = await resposta.blob();
+    const disposition = resposta.headers.get("content-disposition") || "";
+    const match = /filename\*?=(?:UTF-8''|")?([^\";]+)/i.exec(disposition);
+    const nome = match ? decodeURIComponent(match[1].replace(/"/g, "")) : "Pesquisa_Salarial_IA.docx";
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = nome;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    mensagem("Word gerado com sucesso.", "ok");
+  } catch (erro) {
+    mensagem(erro.message || "Falha ao exportar Word.");
+  } finally {
+    exportandoWord = false;
+    atualizarBotaoExportar();
+  }
+}
+
 async function iniciarChat() {
   historicoChat = [];
+  ultimaRespostaMarkdown = "";
   const host = document.getElementById("ps-chat-mensagens");
   if (host) host.innerHTML = "";
+  atualizarBotaoExportar();
   await enviarChat({ silencioso: true });
 }
 
@@ -286,6 +348,7 @@ document.getElementById("ps-pesquisar-perfis")?.addEventListener("click", () => 
   }
   enviarChat({ mensagemTexto: montarMensagemPerfis() });
 });
+document.getElementById("ps-exportar-word")?.addEventListener("click", () => exportarWord());
 document.getElementById("sei-logout")?.addEventListener("click", async () => {
   try {
     await fetch("/api/sei/logout", { method: "POST", headers: { "X-CSRF-Token": csrfSei } });

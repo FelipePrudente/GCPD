@@ -21,6 +21,7 @@ import integracao_sei
 from geradores.abertura_ia import gerar_html_secao, montar_abertura, sugerir_preenchimento_formulario
 from geradores.assistente_abertura import conversar as conversar_abertura
 from geradores.assistente_pesquisa_salarial import conversar as conversar_pesquisa_salarial
+from geradores.exportar_pesquisa_salarial_word import exportar_pesquisa_salarial_word
 from geradores.campo_ia import responder_campo_ia
 from geradores.ia_config import payload_ia_config, salvar_ia_config
 from geradores.certificacoes_sugestao import sugerir_certificacoes
@@ -764,6 +765,30 @@ def ia_pesquisa_salarial():
         app.logger.exception("Falha em /api/ia/pesquisa-salarial")
         return jsonify({"ok": False, "mensagem": f"Falha na Pesquisa Salarial: {erro}"}), 502
     return jsonify(resultado)
+
+
+@app.post("/api/ia/pesquisa-salarial/exportar-word")
+def ia_pesquisa_salarial_exportar_word():
+    """Gera Word (.docx) da pesquisa salarial preservando tabelas Markdown."""
+    bruto = request.get_json(silent=True)
+    if not isinstance(bruto, dict):
+        bruto = {}
+    try:
+        arquivo = exportar_pesquisa_salarial_word(
+            markdown=bruto.get("markdown") or bruto.get("texto") or bruto.get("mensagem") or "",
+            historico=bruto.get("historico"),
+        )
+    except ValueError as erro:
+        return jsonify({"ok": False, "mensagem": str(erro)}), 400
+    except Exception as erro:
+        app.logger.exception("Falha em /api/ia/pesquisa-salarial/exportar-word")
+        return jsonify({"ok": False, "mensagem": f"Falha ao exportar Word: {erro}"}), 502
+    return send_file(
+        arquivo,
+        as_attachment=True,
+        download_name=arquivo.name,
+        mimetype="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    )
 
 
 @app.post("/api/ia/gerar-secao")
