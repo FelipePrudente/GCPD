@@ -1,6 +1,7 @@
 let csrfSei = "";
 let historicoChat = [];
 let enviandoChat = false;
+let perfisPesquisa = [];
 
 function escHtml(texto) {
   return String(texto ?? "")
@@ -10,10 +11,68 @@ function escHtml(texto) {
     .replace(/"/g, "&quot;");
 }
 
-function formatarMarkdownLeve(texto) {
+function celulasMarkdown(linha) {
+  const texto = String(linha || "").trim();
+  if (!texto.startsWith("|")) return null;
+  const partes = texto.split("|").slice(1, -1);
+  if (partes.length < 2) return null;
+  return partes.map((celula) => celula.trim());
+}
+
+function ehSeparadorTabela(celulas) {
+  return celulas.every((celula) => /^:?-{3,}:?$/.test(celula.replace(/\s+/g, "")));
+}
+
+function formatarInline(texto) {
   return escHtml(texto)
     .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
-    .replace(/\n/g, "<br>");
+    .replace(/`([^`]+)`/g, "<code>$1</code>");
+}
+
+function formatarMarkdownLeve(texto) {
+  const linhas = String(texto ?? "").replace(/\r\n/g, "\n").split("\n");
+  const html = [];
+  let i = 0;
+  while (i < linhas.length) {
+    const celulas = celulasMarkdown(linhas[i]);
+    const proximas = i + 1 < linhas.length ? celulasMarkdown(linhas[i + 1]) : null;
+    if (celulas && proximas && ehSeparadorTabela(proximas)) {
+      const cabecalho = celulas;
+      i += 2;
+      const corpo = [];
+      while (i < linhas.length) {
+        const linhaCorpo = celulasMarkdown(linhas[i]);
+        if (!linhaCorpo) break;
+        if (ehSeparadorTabela(linhaCorpo)) {
+          i += 1;
+          continue;
+        }
+        corpo.push(linhaCorpo);
+        i += 1;
+      }
+      html.push('<div class="chat-tabela-wrap"><table class="chat-tabela"><thead><tr>');
+      cabecalho.forEach((celula) => {
+        html.push(`<th>${formatarInline(celula)}</th>`);
+      });
+      html.push("</tr></thead><tbody>");
+      corpo.forEach((linha) => {
+        html.push("<tr>");
+        cabecalho.forEach((_, idx) => {
+          html.push(`<td>${formatarInline(linha[idx] || "")}</td>`);
+        });
+        html.push("</tr>");
+      });
+      html.push("</tbody></table></div>");
+      continue;
+    }
+    if (!linhas[i].trim()) {
+      html.push("<br>");
+    } else {
+      html.push(`${formatarInline(linhas[i])}<br>`);
+    }
+    i += 1;
+  }
+  return html.join("").replace(/(<br>)+$/g, "");
 }
 
 async function lerJson(resposta) {
@@ -65,6 +124,58 @@ function mostrarDigitando(ativo) {
   scrollChat();
 }
 
+function desenharPerfis() {
+  const lista = document.getElementById("ps-lista-perfis");
+  const botao = document.getElementById("ps-pesquisar-perfis");
+  if (!lista) return;
+  if (!perfisPesquisa.length) {
+    lista.innerHTML = '<p class="ajuda">Nenhum perfil na lista ainda. Adicione cargo e senioridade acima.</p>';
+  } else {
+    lista.innerHTML = perfisPesquisa.map((perfil, indice) => `
+      <div class="ps-perfil-item">
+        <span><strong>${escHtml(perfil.cargo)}</strong>${perfil.senioridade ? ` · ${escHtml(perfil.senioridade)}` : ""}</span>
+        <button type="button" class="acao" data-remover-perfil="${indice}">Remover</button>
+      </div>
+    `).join("");
+  }
+  if (botao) botao.disabled = !perfisPesquisa.length || enviandoChat;
+}
+
+function montarMensagemPerfis() {
+  const linhas = perfisPesquisa.map((perfil, indice) => {
+    const senioridade = perfil.senioridade ? `, senioridade ${perfil.senioridade}` : "";
+    return `${indice + 1}. ${perfil.cargo}${senioridade}`;
+  });
+  return [
+    "Faça a pesquisa salarial consolidada para TODOS os perfis abaixo.",
+    "Recorte: São Paulo / CLT (salário-base mensal bruto).",
+    "Responda com UMA tabela Markdown contendo as colunas:",
+    "Cargo | Senioridade | Faixa CLT (mín–máx) | Média | Fonte | Referência | Ano | Observação",
+    "Inclua uma linha por perfil. Se algum não tiver dado, escreva “Dado não localizado em fontes primárias.” na faixa.",
+    "",
+    "Perfis:",
+    ...linhas,
+  ].join("\n");
+}
+
+function adicionarPerfil() {
+  const cargoEl = document.getElementById("ps-perfil-cargo");
+  const senioridadeEl = document.getElementById("ps-perfil-senioridade");
+  const cargo = String(cargoEl?.value || "").trim();
+  const senioridade = String(senioridadeEl?.value || "").trim();
+  if (!cargo) {
+    mensagem("Informe o cargo para incluir na lista.");
+    cargoEl?.focus();
+    return;
+  }
+  perfisPesquisa.push({ cargo, senioridade });
+  if (cargoEl) cargoEl.value = "";
+  if (senioridadeEl) senioridadeEl.value = "";
+  mensagem("");
+  desenharPerfis();
+  cargoEl?.focus();
+}
+
 async function carregarSessao() {
   const resposta = await fetch("/api/sei/sessao");
   const corpo = await lerJson(resposta);
@@ -86,12 +197,13 @@ async function enviarChat({ mensagemTexto = "", silencioso = false } = {}) {
 
   if (texto) {
     adicionarBolha("usuario", formatarMarkdownLeve(texto));
-    if (entrada) entrada.value = "";
+    if (entrada && !mensagemTexto) entrada.value = "";
   }
 
   enviandoChat = true;
   const botao = document.getElementById("ps-chat-enviar");
   if (botao) botao.disabled = true;
+  desenharPerfis();
   mostrarDigitando(true);
   mensagem("");
   try {
@@ -118,6 +230,7 @@ async function enviarChat({ mensagemTexto = "", silencioso = false } = {}) {
   } finally {
     enviandoChat = false;
     if (botao) botao.disabled = false;
+    desenharPerfis();
     document.getElementById("ps-chat-entrada")?.focus();
   }
 }
@@ -139,7 +252,40 @@ document.getElementById("ps-chat-entrada")?.addEventListener("keydown", (evento)
     enviarChat();
   }
 });
-document.getElementById("ps-chat-reiniciar")?.addEventListener("click", () => iniciarChat());
+document.getElementById("ps-chat-reiniciar")?.addEventListener("click", () => {
+  perfisPesquisa = [];
+  desenharPerfis();
+  iniciarChat();
+});
+document.getElementById("ps-adicionar-perfil")?.addEventListener("click", adicionarPerfil);
+document.getElementById("ps-perfil-cargo")?.addEventListener("keydown", (evento) => {
+  if (evento.key === "Enter") {
+    evento.preventDefault();
+    adicionarPerfil();
+  }
+});
+document.getElementById("ps-perfil-senioridade")?.addEventListener("keydown", (evento) => {
+  if (evento.key === "Enter") {
+    evento.preventDefault();
+    adicionarPerfil();
+  }
+});
+document.getElementById("ps-lista-perfis")?.addEventListener("click", (evento) => {
+  const botao = evento.target.closest("[data-remover-perfil]");
+  if (!botao) return;
+  const indice = Number(botao.getAttribute("data-remover-perfil"));
+  if (Number.isInteger(indice)) {
+    perfisPesquisa.splice(indice, 1);
+    desenharPerfis();
+  }
+});
+document.getElementById("ps-pesquisar-perfis")?.addEventListener("click", () => {
+  if (!perfisPesquisa.length) {
+    mensagem("Inclua ao menos um perfil na lista.");
+    return;
+  }
+  enviarChat({ mensagemTexto: montarMensagemPerfis() });
+});
 document.getElementById("sei-logout")?.addEventListener("click", async () => {
   try {
     await fetch("/api/sei/logout", { method: "POST", headers: { "X-CSRF-Token": csrfSei } });
@@ -148,6 +294,7 @@ document.getElementById("sei-logout")?.addEventListener("click", async () => {
   }
 });
 
+desenharPerfis();
 carregarSessao().then((ok) => {
   if (ok) iniciarChat();
 });

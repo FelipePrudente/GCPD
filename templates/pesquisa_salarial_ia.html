@@ -4,14 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>GCPD — Pesquisa Salarial</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='estilo.css') }}?v=pesquisa-salarial-ia" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='estilo.css') }}?v=pesquisa-salarial-multi" />
 </head>
 <body>
 <header>
   <div class="cabecalho">
     <p class="marca">GCPD · PRODESP</p>
     <h1>Pesquisa Salarial</h1>
-    <p>Converse com o agente Copilot Studio especializado em faixas salariais. Informe cargo, senioridade e recorte para obter faixas, fonte e observações.</p>
+    <p>Monte um ou mais perfis e consulte o agente Copilot Studio. A resposta vem em tabela consolidada com faixas, fonte e observações.</p>
     <div class="sei-conexao" aria-live="polite">
       <span id="sei-sessao-status">Verificando sessão…</span>
       <a href="/" style="color:#fff;font-weight:700;">Voltar aos processos</a>
@@ -22,12 +22,26 @@
 <main class="pagina-sei-ia">
   <a class="voltar-processos" href="/">← Voltar aos processos</a>
 
+  <section class="card-abrir-ia ps-perfis-card">
+    <div class="secao-topo"><h2>Perfis desta pesquisa</h2></div>
+    <p class="ajuda">Adicione quantos cargos quiser. Depois clique em <strong>Pesquisar perfis</strong> para pedir uma tabela única ao agente.</p>
+    <div class="ps-perfis-form">
+      <label class="sr-only" for="ps-perfil-cargo">Cargo</label>
+      <input id="ps-perfil-cargo" placeholder="Cargo, ex.: Analista de sistemas" autocomplete="off" />
+      <label class="sr-only" for="ps-perfil-senioridade">Senioridade</label>
+      <input id="ps-perfil-senioridade" placeholder="Senioridade, ex.: Pleno" autocomplete="off" />
+      <button type="button" class="acao" id="ps-adicionar-perfil">Incluir perfil</button>
+      <button type="button" class="primario" id="ps-pesquisar-perfis" disabled>Pesquisar perfis</button>
+    </div>
+    <div id="ps-lista-perfis" class="ps-lista-perfis"></div>
+  </section>
+
   <section id="etapa-chat" class="card-abrir-ia chat-assistente">
     <div class="secao-topo"><h2>Assistente de Pesquisa Salarial</h2></div>
     <div id="ps-chat-mensagens" class="chat-mensagens" aria-live="polite"></div>
     <form id="ps-chat-form" class="chat-form" autocomplete="off">
       <label class="sr-only" for="ps-chat-entrada">Mensagem</label>
-      <textarea id="ps-chat-entrada" rows="2" placeholder="Ex.: Analista de sistemas pleno em São Paulo, faixa CLT"></textarea>
+      <textarea id="ps-chat-entrada" rows="2" placeholder="Ou digite livremente: Analista pleno; Arquiteto sênior; DevOps pleno — SP/CLT"></textarea>
       <div class="barra chat-barra">
         <a class="acao" href="/" style="text-decoration:none;">Cancelar</a>
         <button type="button" class="acao" id="ps-chat-reiniciar">Recomeçar</button>
@@ -38,6 +52,6 @@
     <p id="ps-chat-mensagem" class="erro oculto" role="status" aria-live="polite"></p>
   </section>
 </main>
-<script src="{{ url_for('static', filename='pesquisa-salarial-ia.js') }}?v=pesquisa-salarial-ia"></script>
+<script src="{{ url_for('static', filename='pesquisa-salarial-ia.js') }}?v=pesquisa-salarial-multi"></script>
 </body>
 </html>

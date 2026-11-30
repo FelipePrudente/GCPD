@@ -6,9 +6,11 @@ from geradores.copilot_ia import responder_copilot_pesquisa
 
 SAUDACAO = (
     "Olá! Sou o assistente de **Pesquisa Salarial**.\n\n"
-    "Informe o cargo, a senioridade (se houver) e o recorte desejado "
-    "(ex.: São Paulo / CLT). Eu consulto o agente especializado e devolvo "
-    "faixas, fonte e observações."
+    "Você pode pesquisar **um ou vários perfis** na mesma consulta.\n\n"
+    "Como usar:\n"
+    "1. Monte a lista à esquerda/acima (cargo + senioridade) e clique em **Pesquisar perfis**, ou\n"
+    "2. Digite livremente, listando vários cargos (ex.: Analista pleno; Arquiteto sênior; DevOps pleno).\n\n"
+    "Recorte padrão: São Paulo / CLT. Eu devolvo uma tabela consolidada com faixa, média, fonte e observações."
 )
 
 
@@ -20,8 +22,14 @@ def _montar_prompt(mensagem, historico):
     partes = [
         "Você é o agente de Pesquisa Salarial do GCPD/PRODESP.",
         "Responda em português do Brasil, de forma objetiva.",
-        "Quando possível, informe faixa salarial CLT em R$, média, fonte e recorte geográfico.",
-        "Se não houver dado confiável, diga explicitamente que o dado não foi localizado.",
+        "Aceite e consolide VÁRIOS perfis/cargos na mesma resposta.",
+        "Quando houver mais de um perfil, devolva UMA tabela Markdown com uma linha por perfil.",
+        "Colunas preferenciais da tabela:",
+        "Cargo | Senioridade | Faixa CLT (mín–máx) | Média | Fonte | Referência | Ano | Observação",
+        "Use faixas em R$ (salário-base mensal bruto CLT), com recorte São Paulo quando possível.",
+        "Fontes preferenciais: Robert Half, Michael Page, SINDPD-SP, LinkedIn, Glassdoor.",
+        "Se não houver dado confiável para um perfil, escreva “Dado não localizado em fontes primárias.” na linha dele.",
+        "Não invente valores. Não omita perfis pedidos pelo usuário.",
         "",
     ]
     if historico:
@@ -55,7 +63,7 @@ def conversar(mensagem="", historico=None):
         }
 
     prompt = _montar_prompt(mensagem, historico)
-    resposta, fonte = responder_copilot_pesquisa(prompt, timeout=60)
+    resposta, fonte = responder_copilot_pesquisa(prompt, timeout=90)
     novo_historico = list(historico)
     novo_historico.append({"papel": "usuario", "texto": mensagem})
     novo_historico.append({"papel": "assistente", "texto": resposta})
