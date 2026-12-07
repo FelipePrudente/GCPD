@@ -52,11 +52,86 @@ NEGACOES = {
 }
 
 
+# Campos úteis do Doc. Modelo mais usado (Relatório de justificativa - Contrato).
+# Usados só para orientar o usuário a complementar o pedido inicial.
+CAMPOS_PEDIDO_CONTRATO = (
+    {
+        "id": "tecnologia",
+        "rotulo": "tecnologia",
+        "padroes": (
+            r"\btecnolog", r"\bmiddleware\b", r"\bgitlab\b", r"\baws\b", r"\bazure\b",
+            r"\bgcp\b", r"\boracle\b", r"\bsap\b", r"\bjava\b", r"\b\.net\b", r"\bdotnet\b",
+            r"\bpython\b", r"\bkubernetes\b", r"\bk8s\b", r"\bdocker\b", r"\bpower\s*bi\b",
+            r"\bsalesforce\b", r"\bcrm\b", r"\berp\b", r"\bapi\b", r"\bcloud\b",
+        ),
+    },
+    {
+        "id": "cliente_projeto",
+        "rotulo": "cliente, projeto ou sistema",
+        "padroes": (
+            r"\bcliente\b", r"\bprojeto\b", r"\bsistema\b", r"\bsefaz\b", r"\bprodesp\b",
+            r"\bgesp\b", r"\bdetran\b", r"\bsecretaria\b", r"\bunidade\b",
+        ),
+    },
+    {
+        "id": "perfis",
+        "rotulo": "perfis / cargos e senioridade",
+        "padroes": (
+            r"\bperfil", r"\bcargo", r"\banalista", r"\barquitet", r"\bdesenvolvedor",
+            r"\bdevops\b", r"\bs[eê]nior\b", r"\bpleno\b", r"\bj[uú]nior\b", r"\bengenheiro",
+            r"\bprogramador", r"\bespecialista\b",
+        ),
+    },
+    {
+        "id": "prazo",
+        "rotulo": "prazo ou tempo do projeto",
+        "padroes": (
+            r"\bprazo\b", r"\bm[eê]s(es)?\b", r"\bano(s)?\b", r"\bdia(s)?\b",
+            r"\bvig[eê]ncia\b", r"\bdura[cç][aã]o\b",
+        ),
+    },
+    {
+        "id": "horas",
+        "rotulo": "quantidade de horas ou esforço",
+        "padroes": (
+            r"\bhora(s)?\b", r"\bhst\b", r"\bpf\b", r"\bponto(s)?\s+de\s+fun[cç][aã]o\b",
+            r"\besfor[cç]o\b",
+        ),
+    },
+    {
+        "id": "area_demandante",
+        "rotulo": "área demandante",
+        "padroes": (
+            r"\b[aá]rea\s+demandante\b", r"\bdemandante\b", r"\bdiretoria\b",
+            r"\bger[eê]ncia\b", r"\bsuperintend", r"\bdd[st]\b",
+        ),
+    },
+    {
+        "id": "justificativa",
+        "rotulo": "justificativa / situação atual / motivo",
+        "padroes": (
+            r"\bjustific", r"\bmotivo\b", r"\bsitua[cç][aã]o\s+atual\b",
+            r"\bnecessidade\b", r"\bporque\b", r"\bpor\s+que\b",
+        ),
+    },
+    {
+        "id": "tipo_finalidade",
+        "rotulo": "tipo de processo e finalidade",
+        "padroes": (
+            r"\bcontrata[cç]", r"\blicita[cç]", r"\baquisi[cç]", r"\bservi[cç]o",
+            r"\blicen[cç]", r"\bdecreto\b", r"\bof[ií]cio\b", r"\bfinalidade\b",
+            r"\bobjeto\b",
+        ),
+    },
+)
+
+
 def _estado_base(estado=None):
     base = {
         "etapa": ETAPA_PROCESSO,
         "pedido": "",
         "tema": "",
+        "pedido_confirmado": False,
         "tipo_processo": None,
         "documento": None,
         "documentos": [],
@@ -86,6 +161,145 @@ def _opcao_assunto(item, score=0, exato=False):
         "score": score,
         "exato": exato,
     }
+
+
+def _analisar_pedido_contrato(pedido):
+    """Lê o pedido e aponta o que já ajuda a preencher o Relatório de Justificativa - Contrato."""
+    texto = _texto(pedido)
+    if not texto:
+        return [], [c["rotulo"] for c in CAMPOS_PEDIDO_CONTRATO]
+    encontrados = []
+    faltantes = []
+    for campo in CAMPOS_PEDIDO_CONTRATO:
+        achou = any(re.search(padrao, texto, flags=re.IGNORECASE) for padrao in campo["padroes"])
+        (encontrados if achou else faltantes).append(campo["rotulo"])
+    return encontrados, faltantes
+
+
+def _montar_revisao_pedido(pedido):
+    encontrados, faltantes = _analisar_pedido_contrato(pedido)
+    resumo = _texto(pedido)
+    if len(resumo) > 420:
+        resumo = resumo[:417].rstrip() + "…"
+    linhas = [
+        "Li o que você escreveu:",
+        f"“{resumo}”",
+        "",
+    ]
+    if encontrados:
+        linhas.append(
+            "Já identifiquei informações úteis para o Doc. Modelo "
+            f"**Relatório de justificativa - Contrato**: {', '.join(encontrados)}."
+        )
+    else:
+        linhas.append(
+            "Ainda não consegui identificar detalhes típicos do Doc. Modelo "
+            "**Relatório de justificativa - Contrato**."
+        )
+    if faltantes:
+        # Mostra os mais importantes primeiro; evita lista enorme.
+        amostra = faltantes[:5]
+        linhas.append("")
+        linhas.append(
+            "Se você souber, ainda ajuda informar: **"
+            + "**, **".join(amostra)
+            + "**"
+            + ("…" if len(faltantes) > len(amostra) else "")
+            + "."
+        )
+    linhas.extend([
+        "",
+        "É **somente isso** mesmo que você sabe sobre o projeto por enquanto? "
+        "Se tiver mais detalhes, pode complementar agora — quanto mais informação, "
+        "menos campos precisaremos preencher depois.",
+    ])
+    return "\n".join(linhas)
+
+
+def _opcoes_revisao_pedido():
+    return [
+        {
+            "tipo": "acao",
+            "id": "pedido_ok",
+            "valor": "pedido_ok",
+            "rotulo": "Sim, é só isso — pode seguir",
+        },
+        {
+            "tipo": "acao",
+            "id": "pedido_complementar",
+            "valor": "pedido_complementar",
+            "rotulo": "Quero complementar",
+        },
+    ]
+
+
+def _iniciar_revisao_pedido(estado, mensagem):
+    pedido = _texto(mensagem)
+    estado["pedido"] = pedido
+    estado["tema"] = _tema_amigavel(pedido)
+    estado["pedido_confirmado"] = False
+    estado["aguardando_confirmacao"] = "pedido_detalhe"
+    estado["etapa"] = ETAPA_PROCESSO
+    return _resposta(
+        _montar_revisao_pedido(pedido),
+        estado,
+        _opcoes_revisao_pedido(),
+    )
+
+
+def _tratar_revisao_pedido(mensagem, escolha, estado):
+    valor = _normalizar((escolha or {}).get("valor") if escolha else "")
+    valor_bruto = _texto((escolha or {}).get("valor") if escolha else "").casefold().replace(" ", "_")
+    texto = _texto(mensagem)
+
+    if valor_bruto in {"pedido_ok", "seguir", "pode_seguir"} or (
+        not escolha and _eh_afirmacao(texto) and not _parece_complemento(texto)
+    ):
+        estado["pedido_confirmado"] = True
+        estado["aguardando_confirmacao"] = ""
+        return _tratar_processo(estado.get("pedido") or texto, None, estado)
+
+    if valor_bruto in {"pedido_complementar", "complementar"} or (
+        not escolha and _eh_negacao(texto)
+    ):
+        estado["aguardando_confirmacao"] = "pedido_detalhe"
+        return _resposta(
+            "Perfeito. Digite abaixo o que mais você souber — por exemplo tecnologia, "
+            "cliente/projeto, perfis, prazo, horas, área demandante ou a justificativa. "
+            "Eu junto com o que você já informou.",
+            estado,
+            _opcoes_revisao_pedido(),
+        )
+
+    if texto:
+        atual = _texto(estado.get("pedido"))
+        # Evita duplicar se o usuário reenviar o mesmo texto.
+        if _normalizar(texto) != _normalizar(atual):
+            estado["pedido"] = f"{atual} {texto}".strip() if atual else texto
+        else:
+            estado["pedido"] = atual or texto
+        estado["tema"] = _tema_amigavel(estado["pedido"])
+        estado["aguardando_confirmacao"] = "pedido_detalhe"
+        return _resposta(
+            "Atualizei o pedido com o complemento.\n\n" + _montar_revisao_pedido(estado["pedido"]),
+            estado,
+            _opcoes_revisao_pedido(),
+        )
+
+    return _resposta(
+        "Pode confirmar se é só isso, ou digitar mais detalhes sobre o projeto.",
+        estado,
+        _opcoes_revisao_pedido(),
+    )
+
+
+def _parece_complemento(texto):
+    """Evita tratar frases longas de complemento como um simples “sim”."""
+    t = _texto(texto)
+    if len(t) >= 40:
+        return True
+    encontrados, _faltantes = _analisar_pedido_contrato(t)
+    return bool(encontrados)
 
 
 def _tema_amigavel(pedido):
@@ -692,8 +906,11 @@ def _tratar_processo(mensagem, escolha, estado, forcar_lista=False):
     pedido = _texto(mensagem) or _texto(estado.get("pedido"))
     if len(pedido) < 3:
         return _resposta(
-            "Me conta em uma frase o que você precisa abrir. Pode ser só uma palavra, "
-            "tipo **Decreto**, ou algo como “contratação de licenças do GitLab”.",
+            "Me conta com o máximo de detalhes o que você precisa abrir. "
+            "Quanto mais informações (tipo de processo, tecnologia, perfis, cliente, prazo), "
+            "menos campos precisaremos preencher depois no Doc. Modelo.\n\n"
+            "Ex.: “contratação de serviços de Middleware para a SEFAZ, "
+            "com analistas plenos e arquiteto sênior, prazo de 12 meses”.",
             estado,
         )
 
@@ -891,14 +1108,25 @@ def conversar(mensagem="", estado=None, escolha=None):
         estado["etapa"] = ETAPA_PROCESSO
         return _resposta(
             "Oi! Sou o assistente de abertura do SEI.\n\n"
-            "Me conta o que você precisa — uma palavra ou uma frase. "
-            "Ex.: **Decreto**, **Ofício**, ou “contratação de 1000 licenças do GitLab Ultimate”. "
+            "**Quanto mais informações você informar agora, menos campos precisaremos "
+            "preencher depois no Doc. Modelo.**\n\n"
+            "Coloque no campo abaixo tudo o que você souber, por exemplo:\n"
+            "• tipo de processo (ex.: contratação)\n"
+            "• tecnologia (ex.: Middleware, GitLab, AWS)\n"
+            "• perfis / cargos e senioridade\n"
+            "• cliente ou área do projeto\n"
+            "• prazo ou tempo de projeto\n"
+            "• quantidade de horas, valor ou objeto da contratação\n\n"
+            "Exemplo: “Preciso abrir um processo de contratação de serviços de Middleware "
+            "para o cliente SEFAZ, com 3 analistas plenos e 1 arquiteto sênior, "
+            "prazo de 12 meses.”\n\n"
             "Eu procuro nas listas internas e a gente vai afinando juntos.",
             estado,
         )
 
     if escolha and escolha.get("tipo") == "processo":
         estado["etapa"] = ETAPA_PROCESSO
+        estado["pedido_confirmado"] = True
         return _tratar_processo(mensagem, escolha, estado)
     if escolha and escolha.get("tipo") == "documento":
         estado["etapa"] = ETAPA_DOCUMENTO
@@ -909,11 +1137,24 @@ def conversar(mensagem="", estado=None, escolha=None):
     if escolha and escolha.get("tipo") == "acao":
         valor_bruto = _texto(escolha.get("valor")).casefold().replace(" ", "_")
         if valor_bruto in {"demais_processos", "ver_processos"}:
+            estado["pedido_confirmado"] = True
             return _listar_todos_processos(
                 estado,
                 banco.listar_tipos_processo_sei(),
                 "Aqui está a lista completa de tipos de processo. Escolha o que deseja usar:",
             )
+
+    if estado.get("aguardando_confirmacao") == "pedido_detalhe" and (mensagem or escolha):
+        return _tratar_revisao_pedido(mensagem, escolha, estado)
+
+    if (
+        not estado.get("pedido_confirmado")
+        and mensagem
+        and not escolha
+        and estado.get("etapa") == ETAPA_PROCESSO
+        and not estado.get("tipo_processo")
+    ):
+        return _iniciar_revisao_pedido(estado, mensagem)
 
     if estado.get("aguardando_confirmacao") == "processo" and (mensagem or escolha):
         tipos = banco.listar_tipos_processo_sei()

@@ -436,7 +436,11 @@ def _destilar(consulta, textos):
     return [texto for _, texto in candidatos[:6]]
 
 
-LIMITE_RESPOSTA_IA = 2500
+# Sem teto artificial de caracteres: respostas longas (definição/justificativa) devem
+# chegar completas. Mantemos só um freio de segurança muito alto contra respostas runaway.
+LIMITE_RESPOSTA_IA = 20000
+MAX_TOKENS_LISTA = 1200
+MAX_TOKENS_COMPLETO = 4096
 
 _PROMPT_SISTEMA = (
     "Você redige respostas para um Doc. Modelo de contratação pública (PRODESP/SP), "
@@ -446,9 +450,10 @@ _PROMPT_SISTEMA = (
     "(2) Funções/atribuições de cargo — uma atribuição por linha, no infinitivo "
     "(ex.: 'Criar modelos preditivos'). "
     "(3) Definição de plataforma, descrição de produtos/serviços, situação atual ou "
-    "justificativa — texto corrido completo e formal, com 2 a 5 parágrafos se necessário, "
-    "podendo incluir lista após a prosa; use até 2500 caracteres; NÃO resuma em bullets "
-    "curtos quando o pedido pedir definição, descrição, produtos, serviços ou justificativa. "
+    "justificativa — texto corrido completo e formal, com quantos parágrafos forem "
+    "necessários (em geral 2 a 8), podendo incluir lista após a prosa; NÃO corte a "
+    "resposta no meio; NÃO resuma em bullets curtos quando o pedido pedir definição, "
+    "descrição, produtos, serviços ou justificativa. "
     "(4) Pesquisa salarial / média de remuneração — responda com faixas em R$ (mensal CLT "
     "quando possível), cite a fonte (LinkedIn Salary, Robert Half, Glassdoor etc.), "
     "ano/região se houver nos trechos, e deixe claro o que é estimado. "
@@ -549,14 +554,14 @@ def _faixa_robert_half(consulta):
 
 def _limitar_resposta_ia(texto, limite=LIMITE_RESPOSTA_IA):
     texto = _texto(texto)
-    if len(texto) <= limite:
+    if not limite or len(texto) <= limite:
         return texto
     corte = texto[:limite].rsplit(" ", 1)[0].rstrip(" ,;:")
     return (corte or texto[:limite]).rstrip() + "…"
 
 
 def _limpar_prosa_ia(texto):
-    """Limpa prosa da IA preservando parágrafos (até o limite do campo)."""
+    """Limpa prosa da IA preservando parágrafos sem cortar a resposta útil."""
     texto = _texto(texto).replace("\r\n", "\n").replace("\r", "\n")
     texto = re.sub(r"[ \t]+", " ", texto)
     texto = re.sub(r"\n{3,}", "\n\n", texto).strip()
@@ -578,7 +583,7 @@ def _parse_resposta_llm(texto, consulta=""):
         and sum(1 for l in linhas_brutas if re.match(r"^([-•*]|\d+[.)])\s+", l)) >= max(2, len(linhas_brutas) // 2)
         and all(len(l) <= 180 for l in linhas_brutas)
     )
-    # Texto corrido / definição / justificativa: bloco inteiro (até 2500 chars).
+    # Texto corrido / definição / justificativa: bloco inteiro, sem corte artificial.
     if forcar_prosa or (not parece_lista and (len(texto) > 180 or "\n\n" in texto)):
         prosa = _limpar_prosa_ia(texto)
         if prosa and not _tem_lixo(prosa, consulta):
@@ -659,23 +664,25 @@ def _chamar_gemini(consulta, textos, cfg):
     candidatos = [lite] if modelo == lite else [lite, modelo]
     candidatos = list(dict.fromkeys(candidatos))
     contexto = "\n".join(f"- {t}" for t in (textos or [])[:4]) or "(sem trechos web)"
+    pedido_completo = _parece_pedido_completo(consulta) or _parece_pedido_salario(consulta)
     if _parece_pedido_salario(consulta):
         instrucao = (
             "Este pedido é de PESQUISA SALARIAL. Informe faixas em R$ (mensal CLT se possível), "
             "cite a fonte e o recorte (cidade/ano) quando existir nos trechos. "
             "Se a pergunta mencionar LinkedIn e não houver valor LinkedIn nos trechos, declare "
             "isso e use a melhor fonte pública disponível (ex.: Robert Half). "
-            "Resposta em 1 ou 2 parágrafos objetivos, até 900 caracteres."
+            "Resposta objetiva e completa, sem cortar no meio."
         )
     elif _parece_pedido_completo(consulta):
         instrucao = (
-            "Resposta formal e direta para documento público: "
-            "1 ou 2 parágrafos, até 900 caracteres."
+            "Resposta formal e completa para documento público. "
+            "Use quantos parágrafos forem necessários. Não corte a resposta no meio "
+            "e não resuma demais."
         )
     else:
         instrucao = (
-            "Responda de forma objetiva e curta, até 900 caracteres. "
-            "Lista: uma linha por item. Texto: um parágrafo."
+            "Responda de forma objetiva. "
+            "Lista: uma linha por item. Texto: complete a ideia sem truncar."
         )
     prompt = (
         f"{_PROMPT_SISTEMA}\n\n"
@@ -683,10 +690,11 @@ def _chamar_gemini(consulta, textos, cfg):
         f"Trechos encontrados:\n{contexto}\n\n"
         f"{instrucao}"
     )
+    max_tokens = MAX_TOKENS_COMPLETO if pedido_completo else MAX_TOKENS_LISTA
     ultimo_erro = ""
     for indice, nome in enumerate(candidatos):
         try:
-            texto = _gemini_generate(chave, nome, prompt, max_tokens=800)
+            texto = _gemini_generate(chave, nome, prompt, max_tokens=max_tokens)
             parseado = _parse_resposta_llm(texto, consulta)
 
             if isinstance(parseado, dict):
@@ -696,7 +704,7 @@ def _chamar_gemini(consulta, textos, cfg):
                 return {"itens": parseado, "fonte": f"Google Gemini ({nome})", "modelo": nome}
             if (texto or "").strip():
                 return {
-                    "itens": [(texto or "").strip()[:900]],
+                    "itens": [_limpar_prosa_ia(texto)],
                     "fonte": f"Google Gemini ({nome})",
                     "modelo": nome,
                 }
@@ -726,15 +734,16 @@ def _chamar_openai(consulta, textos, cfg):
         )
     elif _parece_pedido_completo(consulta):
         extra = (
-            " Responda com texto corrido formal completo (2 a 5 parágrafos, até 2500 caracteres). "
-            "Não resuma em bullets curtos."
+            " Responda com texto corrido formal completo (quantos parágrafos forem necessários). "
+            "Não corte a resposta e não resuma em bullets curtos."
         )
     else:
         extra = " Calibre o tamanho: lista curta se for catálogo; prosa completa se for definição/justificativa."
+    pedido_completo = _parece_pedido_completo(consulta) or _parece_pedido_salario(consulta)
     corpo = {
         "model": modelo,
         "temperature": 0.3,
-        "max_tokens": 800,
+        "max_tokens": MAX_TOKENS_COMPLETO if pedido_completo else MAX_TOKENS_LISTA,
         "messages": [
             {"role": "system", "content": _PROMPT_SISTEMA},
             {
@@ -791,7 +800,7 @@ def _chamar_copilot_campo(consulta, textos, cfg):
     if parseado:
         return {"itens": parseado, "fonte": fonte}
     if texto:
-        return {"itens": [texto[:900]], "fonte": fonte}
+        return {"itens": [_limpar_prosa_ia(texto)], "fonte": fonte}
     return {"erro": "Copilot Studio retornou vazio.", "fonte": fonte}
 
 

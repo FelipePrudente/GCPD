@@ -562,6 +562,8 @@ def config_catalogo_salvar():
         return jsonify(payload_catalogo(cat))
     except ValueError as erro:
         return jsonify({"ok": False, "mensagem": str(erro)}), 400
+    except Exception as erro:
+        return jsonify({"ok": False, "mensagem": f"Falha ao gravar o Doc. Modelo: {erro}"}), 500
 
 
 @app.post("/api/config/catalogo/documento")
@@ -572,6 +574,8 @@ def config_catalogo_criar():
         return jsonify(payload_catalogo(cat))
     except ValueError as erro:
         return jsonify({"ok": False, "mensagem": str(erro)}), 400
+    except Exception as erro:
+        return jsonify({"ok": False, "mensagem": f"Falha ao gravar o Doc. Modelo: {erro}"}), 500
 
 
 @app.post("/api/config/catalogo/upload")
@@ -829,7 +833,11 @@ def ia_preencher_formulario():
     if not contexto.get("interessado") and sessao.get("usuario"):
         contexto = {**contexto, "interessado": sessao.get("usuario")}
     try:
-        resultado = sugerir_preenchimento_formulario(formulario, contexto)
+        resultado = sugerir_preenchimento_formulario(
+            formulario,
+            contexto,
+            usar_ia=not bool(bruto.get("somente_sistema")),
+        )
     except ValueError as erro:
         return jsonify({"ok": False, "mensagem": str(erro)}), 400
     except Exception as erro:

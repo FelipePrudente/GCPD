@@ -311,7 +311,12 @@
         documento: estado.documento,
       }),
     });
-    const corpo = await resposta.json();
+    let corpo = {};
+    try {
+      corpo = await resposta.json();
+    } catch (erroJson) {
+      throw new Error("O servidor não retornou uma resposta válida ao salvar o Doc. Modelo.");
+    }
     if (!resposta.ok) throw new Error(corpo.mensagem || "Falha ao salvar.");
     aplicarEstadoApi(corpo);
     avisarFormulario();
@@ -410,24 +415,30 @@
     const nome = window.prompt("Nome do novo documento:", "Novo documento");
     if (nome == null) return;
     status("Criando documento…");
-    const resposta = await fetch("/api/config/catalogo/documento", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ nome: nome.trim() || "Novo documento" }),
-    });
-    const corpo = await resposta.json();
-    if (!resposta.ok) {
-      status(corpo.mensagem || "Falha ao criar documento.", "erro");
-      return;
+    try {
+      const resposta = await fetch("/api/config/catalogo/documento", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ nome: nome.trim() || "Novo documento" }),
+      });
+      let corpo = {};
+      try {
+        corpo = await resposta.json();
+      } catch (erroJson) {
+        throw new Error("O servidor não retornou uma resposta válida ao criar o documento.");
+      }
+      if (!resposta.ok) throw new Error(corpo.mensagem || "Falha ao criar documento.");
+      aplicarEstadoApi(corpo);
+      renderListaDocumentos();
+      atualizarCabecalhoDocumento();
+      renderGrupos();
+      renderTags();
+      renderDocumento();
+      avisarFormulario();
+      status("Documento criado e gravado. Ao criar a primeira tag, a tag Nº Processo SEI aparece logo abaixo para você posicionar no documento.", "ok");
+    } catch (erro) {
+      status(erro.message || "Falha ao gravar o Doc. Modelo.", "erro");
     }
-    aplicarEstadoApi(corpo);
-    renderListaDocumentos();
-    atualizarCabecalhoDocumento();
-    renderGrupos();
-    renderTags();
-    renderDocumento();
-    avisarFormulario();
-    status("Documento criado. Ao criar a primeira tag, a tag Nº Processo SEI aparece logo abaixo para você posicionar no documento.", "ok");
   }
 
   async function enviarDocumentoArquivo(arquivo) {

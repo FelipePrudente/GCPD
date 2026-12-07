@@ -98,6 +98,11 @@ CREATE TABLE IF NOT EXISTS gerencia (
     sigla TEXT NOT NULL COLLATE NOCASE UNIQUE,
     descritivo TEXT NOT NULL DEFAULT ''
 );
+CREATE TABLE IF NOT EXISTS config_app (
+    chave TEXT PRIMARY KEY,
+    valor TEXT NOT NULL,
+    atualizado_em TEXT NOT NULL
+);
     """
 
 # Siglas iniciais. O descritivo da GOR veio do processo lido; os demais ficam para o cadastro.
@@ -231,6 +236,11 @@ CREATE TABLE IF NOT EXISTS gerencia (
     id SERIAL PRIMARY KEY,
     sigla TEXT NOT NULL UNIQUE,
     descritivo TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS config_app (
+    chave TEXT PRIMARY KEY,
+    valor TEXT NOT NULL,
+    atualizado_em TEXT NOT NULL
 );
 """
 
@@ -1708,3 +1718,42 @@ def excluir_processos(ids):
             ids_limpos,
         )
     return removidos
+
+
+def obter_config(chave, padrao=None):
+    """Lê JSON persistido (Postgres no Render / SQLite local)."""
+    chave_limpa = str(chave or "").strip()
+    if not chave_limpa:
+        return padrao
+    try:
+        with conectar() as conexao:
+            linha = conexao.execute(
+                "SELECT valor FROM config_app WHERE chave = ?",
+                (chave_limpa,),
+            ).fetchone()
+    except Exception:
+        return padrao
+    if not linha:
+        return padrao
+    return _carregar_json(linha["valor"], padrao)
+
+
+def salvar_config(chave, valor):
+    """Grava JSON na tabela config_app (sobrevive à hibernação do Render)."""
+    chave_limpa = str(chave or "").strip()
+    if not chave_limpa:
+        raise ValueError("Informe a chave de configuração.")
+    texto = valor if isinstance(valor, str) else json.dumps(valor, ensure_ascii=False)
+    agora = datetime.now().isoformat(timespec="seconds")
+    with conectar() as conexao:
+        conexao.execute(
+            """
+            INSERT INTO config_app (chave, valor, atualizado_em)
+            VALUES (?, ?, ?)
+            ON CONFLICT(chave) DO UPDATE SET
+                valor = excluded.valor,
+                atualizado_em = excluded.atualizado_em
+            """,
+            (chave_limpa, texto, agora),
+        )
+    return valor

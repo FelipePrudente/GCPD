@@ -403,7 +403,7 @@ function adicionarBolha(papel, html, opcoes = [], extras = {}) {
   scrollChat();
 }
 
-function mostrarDigitando(ativo) {
+function mostrarDigitando(ativo, texto = "Consultando as listas…") {
   const existente = document.getElementById("chat-digitando");
   if (existente) existente.remove();
   if (!ativo) return;
@@ -411,7 +411,7 @@ function mostrarDigitando(ativo) {
   const el = document.createElement("div");
   el.id = "chat-digitando";
   el.className = "chat-bolha chat-papel-assistente chat-digitando";
-  el.textContent = "Consultando as listas…";
+  el.textContent = texto;
   host.appendChild(el);
   scrollChat();
 }
@@ -478,8 +478,16 @@ async function enviarChat({ mensagemTexto = "", escolha = null, silencioso = fal
   }
 }
 
+const PLACEHOLDER_ABERTURA =
+  "Ex.: Preciso abrir um processo de contratação de serviços de Middleware para o cliente SEFAZ, com 3 analistas plenos e 1 arquiteto sênior, prazo de 12 meses.";
+
 async function iniciarChat() {
   estadoChat = null;
+  const confirmarBotao = document.getElementById("abrir-ia-confirmar");
+  if (confirmarBotao) confirmarBotao.disabled = false;
+  const entrada = document.getElementById("chat-entrada");
+  if (entrada) entrada.placeholder = PLACEHOLDER_ABERTURA;
+  document.getElementById("chat-orientacao")?.classList.remove("oculto");
   document.getElementById("chat-mensagens").innerHTML = "";
   document.getElementById("etapa-revisao").classList.add("oculto");
   document.getElementById("etapa-chat").classList.remove("oculto");

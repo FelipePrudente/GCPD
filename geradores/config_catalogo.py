@@ -95,11 +95,16 @@ def garantir_campo_processo_sei(doc):
 
 def _slug_documento(valor, usados=None):
     usados = usados or set()
-    base = _normalizar_id(valor)
-    candidato = base
+    texto = unicodedata.normalize("NFD", str(valor or ""))
+    texto = "".join(c for c in texto if unicodedata.category(c) != "Mn").lower()
+    texto = re.sub(r"[^a-z0-9]+", "_", texto)
+    texto = re.sub(r"_+", "_", texto).strip("_")
+    if not texto or not re.match(r"[a-z]", texto):
+        texto = f"doc_{texto}" if texto else "documento"
+    candidato = texto
     n = 2
     while candidato in usados:
-        candidato = f"{base}_{n}"
+        candidato = f"{texto}_{n}"
         n += 1
     usados.add(candidato)
     return candidato
@@ -319,29 +324,40 @@ def _migrar_do_rj():
         return _padrao()
 
 
-def carregar_catalogo():
+CHAVE_CATALOGO = "catalogo_documentos"
+
+
+def _carregar_do_arquivo():
     if ARQUIVO.exists():
         try:
             bruto = json.loads(ARQUIVO.read_text(encoding="utf-8"))
-            dados = _normalizar_catalogo(bruto)
-            # Regrava se ainda estava no formato antigo.
-            docs_brutos = bruto.get("documentos") if isinstance(bruto.get("documentos"), list) else []
-            precisa_migrar = "tags" in bruto or any(
-                not isinstance(doc, dict) or "grupos" not in doc or "secoes" not in doc
-                for doc in docs_brutos
-            )
-            if precisa_migrar:
-                salvar_catalogo(dados)
-            return dados
+            return _normalizar_catalogo(bruto)
         except Exception:
             pass
-    dados = _migrar_do_rj()
-    salvar_catalogo(dados)
+    return None
+
+
+def carregar_catalogo():
+    try:
+        from banco import obter_config
+        bruto = obter_config(CHAVE_CATALOGO)
+        if isinstance(bruto, dict) and bruto.get("documentos"):
+            return _normalizar_catalogo(bruto)
+    except Exception:
+        pass
+    dados = _carregar_do_arquivo()
+    if dados is None:
+        dados = _migrar_do_rj()
+    # Primeira carga no banco (Render): materializa o JSON do repositório no Postgres.
+    try:
+        salvar_catalogo(dados)
+    except Exception:
+        pass
     return dados
 
 
 def _gravar_json(caminho, dados):
-    """Grava JSON de forma atômica (evita arquivo pela metade no OneDrive)."""
+    """Grava JSON de forma atômica. No Render o disco pode ser só leitura — ignora falha."""
     caminho = Path(caminho)
     caminho.parent.mkdir(parents=True, exist_ok=True)
     temporario = caminho.with_suffix(caminho.suffix + ".tmp")
@@ -350,13 +366,36 @@ def _gravar_json(caminho, dados):
     temporario.replace(caminho)
 
 
+def _gravar_json_se_possivel(caminho, dados):
+    try:
+        _gravar_json(caminho, dados)
+        return True
+    except OSError:
+        return False
+
+
 def salvar_catalogo(bruto):
     dados = _normalizar_catalogo(bruto)
-    _gravar_json(ARQUIVO, dados)
-    # Mantém o RJ legado sincronizado para geradores/APIs antigas.
-    rj = next((d for d in dados["documentos"] if d["id"] == ID_RJ), dados["documentos"][0])
-    legado = {"tags": rj.get("tags") or [], "documento": rj["documento"]}
-    _gravar_json(ARQUIVO_RJ, legado)
+    gravou = False
+    ultimo_erro = None
+    try:
+        from banco import salvar_config
+        salvar_config(CHAVE_CATALOGO, dados)
+        gravou = True
+    except Exception as erro:
+        ultimo_erro = erro
+    disco = _gravar_json_se_possivel(ARQUIVO, dados)
+    if disco:
+        gravou = True
+        rj = next((d for d in dados["documentos"] if d["id"] == ID_RJ), dados["documentos"][0])
+        legado = {"tags": rj.get("tags") or [], "documento": rj["documento"]}
+        _gravar_json_se_possivel(ARQUIVO_RJ, legado)
+    if not gravou:
+        detalhe = f" {ultimo_erro}" if ultimo_erro else ""
+        raise ValueError(
+            "Não foi possível gravar o Doc. Modelo no banco. "
+            "Verifique a conexão com o Postgres (DATABASE_URL)." + detalhe
+        )
     return dados
 
 

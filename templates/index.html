@@ -510,7 +510,7 @@
         <h2 id="ia-campo-titulo">Busca por IA</h2>
         <button type="button" class="acao" id="ia-campo-fechar">Fechar</button>
       </div>
-      <p id="ia-campo-ajuda" class="ajuda">Listas (certificações, funções) saem objetivas. Definições, produtos/serviços e justificativas saem em texto completo (até 2500 caracteres).</p>
+      <p id="ia-campo-ajuda" class="ajuda">Listas (certificações, funções) saem objetivas. Definições, produtos/serviços e justificativas saem em texto completo, sem limite artificial de caracteres.</p>
       <div class="campo largo">
         <label for="ia-campo-prompt">O que você quer buscar?</label>
         <textarea id="ia-campo-prompt" rows="4" placeholder="Ex.: Defina a plataforma Microsoft Dynamics e Power Apps e seus principais produtos e serviços"></textarea>
@@ -524,8 +524,8 @@
       <div id="ia-campo-refino" class="lista-refino oculto"></div>
       <div id="ia-campo-resultados" class="lista-sugestoes"></div>
       <div class="campo largo">
-        <label for="ia-campo-texto-final">Texto que será inserido no campo <span id="ia-campo-contador" class="ajuda">(0/2500)</span></label>
-        <textarea id="ia-campo-texto-final" rows="10" maxlength="2500" placeholder="Revise o texto completo ou edite antes de inserir…"></textarea>
+        <label for="ia-campo-texto-final">Texto que será inserido no campo <span id="ia-campo-contador" class="ajuda"></span></label>
+        <textarea id="ia-campo-texto-final" rows="12" placeholder="Revise o texto completo ou edite antes de inserir…"></textarea>
       </div>
       <p id="ia-campo-erro" class="erro oculto"></p>
       <div class="barra">
@@ -1130,7 +1130,7 @@
     </div>
   </div>
 
-<script src="{{ url_for('static', filename='configuracoes-rj.js') }}?v=pesquisa-salarial-ia"></script>
-<script src="{{ url_for('static', filename='cadastro.js') }}?v=tech-match"></script>
+<script src="{{ url_for('static', filename='configuracoes-rj.js') }}?v=catalogo-db"></script>
+<script src="{{ url_for('static', filename='cadastro.js') }}?v=ia-sem-limite"></script>
 </body>
 </html>

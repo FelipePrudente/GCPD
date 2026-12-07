@@ -446,7 +446,7 @@ function montarTextoSelecionadoIa() {
     .filter(Boolean);
   // Respostas objetivas curtas entram na mesma linha; textos longos preservam quebras.
   const curtas = escolhidos.every((item) => item.length <= 80 && !item.includes("\n"));
-  return escolhidos.join(curtas ? "; " : "\n\n").slice(0, 2500);
+  return escolhidos.join(curtas ? "; " : "\n\n");
 }
 
 function atualizarContadorIaCampo() {
@@ -454,7 +454,7 @@ function atualizarContadorIaCampo() {
   const contador = document.getElementById("ia-campo-contador");
   if (!destino || !contador) return;
   const n = (destino.value || "").length;
-  contador.textContent = `(${n}/2500)`;
+  contador.textContent = n ? `(${n} caracteres)` : "";
 }
 
 function sincronizarTextoFinalIa(forcar = false) {
@@ -487,7 +487,7 @@ function abrirPainelIaCampo(tagId) {
   iaCampoAtual = { id: tagId, tag, historico: [], destinoSei: Boolean(campoEl.dataset.formSeiTag) };
   document.getElementById("ia-campo-titulo").textContent = `Busca por IA — ${tag.rotulo || tag.id}`;
   document.getElementById("ia-campo-ajuda").textContent =
-    `O texto escolhido será inserido no campo “${tag.rotulo || tag.id}”. Definições e justificativas podem ter até 2500 caracteres.`;
+    `O texto escolhido será inserido no campo “${tag.rotulo || tag.id}”. Definições e justificativas vêm em texto completo, sem limite artificial de caracteres.`;
   document.getElementById("ia-campo-prompt").value = tag.consulta_ia || "";
   const usarTec = document.getElementById("ia-campo-usar-tecnologia");
   if (usarTec) usarTec.checked = false;

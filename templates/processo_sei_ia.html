@@ -1,17 +1,17 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>GCPD — Criar Processo SEI - IA</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='estilo.css') }}?v=confirmar-docs-baixo" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='estilo.css') }}?v=sem-chat-formulario" />
 </head>
 <body>
 <header>
   <div class="cabecalho">
     <p class="marca">GCPD · PRODESP</p>
     <h1>Criar Processo SEI - IA</h1>
-    <p>Converse com o assistente. Ele busca nas listas internas o tipo de processo e o documento, sugere opções e confirma com você antes de criar no SEI.</p>
+    <p>Converse com o assistente. Quanto mais detalhes você informar no início, menos campos precisarão ser preenchidos depois no Doc. Modelo.</p>
     <div class="sei-conexao" aria-live="polite">
       <span id="sei-sessao-status">Verificando sessão…</span>
       <a href="/" style="color:#fff;font-weight:700;">Voltar aos processos</a>
@@ -26,8 +26,13 @@
     <div class="secao-topo"><h2>Assistente de abertura</h2></div>
     <div id="chat-mensagens" class="chat-mensagens" aria-live="polite"></div>
     <form id="chat-form" class="chat-form" autocomplete="off">
+      <p class="chat-orientacao" id="chat-orientacao">
+        <strong>Dica:</strong> quanto mais informações você inserir no campo abaixo, menos campos precisaremos preencher depois.
+        Informe tudo o que souber, por exemplo: <em>tipo de processo</em>, <em>tecnologia</em>, <em>perfis</em>,
+        <em>cliente do projeto</em> e <em>tempo de projeto</em>.
+      </p>
       <label class="sr-only" for="chat-entrada">Mensagem</label>
-      <textarea id="chat-entrada" rows="2" placeholder="Ex.: Preciso abrir um processo para contratação de 1000 licenças do GitLab Ultimate"></textarea>
+      <textarea id="chat-entrada" rows="4" placeholder="Ex.: Preciso abrir um processo de contratação de serviços de Middleware para o cliente SEFAZ, com 3 analistas plenos e 1 arquiteto sênior, prazo de 12 meses."></textarea>
       <div class="barra chat-barra">
         <a class="acao" href="/" style="text-decoration:none;">Cancelar</a>
         <button type="button" class="acao" id="chat-reiniciar">Recomeçar</button>
@@ -50,6 +55,6 @@
     </div>
   </section>
 </main>
-<script src="{{ url_for('static', filename='processo-sei-ia.js') }}?v=confirmar-docs-baixo"></script>
+<script src="{{ url_for('static', filename='processo-sei-ia.js') }}?v=sem-chat-formulario"></script>
 </body>
 </html>

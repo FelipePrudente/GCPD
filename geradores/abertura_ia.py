@@ -908,7 +908,7 @@ def _aplicar_endereco_do_pedido(valores, tags, ouviu):
             valores[tag_id] = _texto(ouviu.get("resumo")) or ""
 
 
-def sugerir_preenchimento_formulario(formulario, contexto=None):
+def sugerir_preenchimento_formulario(formulario, contexto=None, usar_ia=True):
     """
     Analisa as tags do Doc. Modelo escolhido e sugere valores.
     Campos de sistema (SEI, interessado, data…) vêm do contexto;
@@ -943,7 +943,7 @@ def sugerir_preenchimento_formulario(formulario, contexto=None):
 
     fonte_partes = ["sistema"]
     aviso_ia = ""
-    if pendentes:
+    if pendentes and usar_ia:
         pedido = _texto(contexto.get("pedido") or contexto.get("descricao") or contexto.get("texto"))
         # Lista enxuta: só id + rótulo (menos tokens → resposta mais rápida).
         campos_json = json.dumps(
@@ -989,7 +989,7 @@ def sugerir_preenchimento_formulario(formulario, contexto=None):
 
     ouviu = None
     pedido_abertura = _texto(contexto.get("pedido") or contexto.get("descricao") or contexto.get("texto"))
-    if pedido_abertura:
+    if pedido_abertura and usar_ia:
         try:
             ouviu = ouvir_pedido_abertura(pedido_abertura)
         except Exception:

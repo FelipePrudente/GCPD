@@ -251,7 +251,7 @@ main {
   font-size: 12px;
 }
 .pagina-sei-ia {
-  max-width: 860px;
+  max-width: min(1280px, 96vw);
 }
 .voltar-processos {
   display: inline-block;
@@ -299,9 +299,10 @@ main {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  max-height: min(58vh, 520px);
+  min-height: 280px;
+  max-height: min(70vh, 760px);
   overflow: auto;
-  padding: 12px;
+  padding: 16px;
   margin: 0 0 14px;
   border: 1px solid #cfe0f2;
   border-radius: 12px;
@@ -309,13 +310,18 @@ main {
     linear-gradient(180deg, #f7fbff 0%, #eef5fb 100%);
 }
 .chat-bolha {
-  max-width: min(98%, 920px);
-  padding: 10px 12px;
+  max-width: min(94%, 1040px);
+  padding: 12px 16px;
   border-radius: 14px;
-  font-size: 14px;
-  line-height: 1.45;
+  font-size: 15px;
+  line-height: 1.5;
   box-shadow: 0 1px 0 rgba(15, 40, 70, 0.04);
-  overflow-x: auto;
+  /* Mostra a mensagem inteira: o balão nunca encolhe nem ganha rolagem própria. */
+  flex: 0 0 auto;
+  height: auto;
+  overflow: visible;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 .chat-bolha.chat-papel-assistente {
   align-self: flex-start;
@@ -332,37 +338,90 @@ main {
 }
 .chat-tabela-wrap {
   width: 100%;
+  max-width: 100%;
   overflow-x: auto;
   margin: 8px 0 4px;
 }
 .chat-tabela {
   width: 100%;
+  min-width: 480px;
   border-collapse: collapse;
+  table-layout: fixed;
   font-size: 13px;
   background: #fff;
 }
 .chat-tabela th,
 .chat-tabela td {
   border: 1px solid #cfdceb;
-  padding: 6px 8px;
+  padding: 8px 10px;
   text-align: left;
   vertical-align: top;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 .chat-tabela th {
+  width: 34%;
   background: #eaf2fa;
   color: #16324f;
   font-weight: 700;
 }
 .chat-tabela td {
-  white-space: normal;
-  min-width: 88px;
+  width: 66%;
+  min-width: 0;
 }
 .chat-papel-usuario .chat-tabela th,
 .chat-papel-usuario .chat-tabela td {
   border-color: rgba(255, 255, 255, 0.35);
   color: #fff;
   background: transparent;
+}
+.chat-resumo {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 10px 0 12px;
+  border: 1px solid #cfdceb;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #fff;
+  max-height: min(52vh, 560px);
+  overflow-y: auto;
+}
+.chat-resumo-item {
+  display: grid;
+  grid-template-columns: minmax(140px, 34%) 1fr;
+  gap: 10px 14px;
+  padding: 10px 12px;
+  border-bottom: 1px solid #e4eef8;
+}
+.chat-resumo-item:nth-child(even) {
+  background: #f7fbff;
+}
+.chat-resumo-item:last-child {
+  border-bottom: 0;
+}
+.chat-resumo-rotulo {
+  color: #16324f;
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 1.4;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+.chat-resumo-valor {
+  color: #1f2a37;
+  font-size: 14px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+@media (max-width: 720px) {
+  .chat-resumo-item {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
 }
 .ps-perfis-card {
   margin-bottom: 16px;
@@ -433,6 +492,38 @@ main {
 .chat-opcao:hover {
   background: #e4f0fb;
 }
+.chat-opcao:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.chat-sugestao {
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border-left: 3px solid #0057a8;
+  background: #f1f7fd;
+  border-radius: 6px;
+  white-space: pre-wrap;
+}
+.chat-campo-destaque {
+  background: #fff1a8;
+  color: #5a3b00;
+  font-weight: 700;
+  border-radius: 4px;
+  padding: 0 4px;
+}
+.chat-explicacao {
+  display: block;
+  line-height: 1.55;
+}
+.chat-previa-html {
+  max-height: 320px;
+  overflow: auto;
+  margin-top: 8px;
+  padding: 10px;
+  border: 1px solid #d7e6f5;
+  border-radius: 8px;
+  background: #fff;
+}
 .chat-opcao-acao {
   background: #0057a8;
   border-color: #0057a8;
@@ -461,12 +552,32 @@ main {
   background: #dceefc;
   border-color: #0057a8;
 }
+.chat-orientacao {
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border: 1px solid #c9def3;
+  border-left: 4px solid #0057a8;
+  border-radius: 8px;
+  background: #f3f8fd;
+  color: #1f2a37;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.chat-orientacao strong {
+  color: #003d75;
+}
+.chat-orientacao em {
+  font-style: normal;
+  font-weight: 650;
+  color: #0057a8;
+}
 .chat-form textarea {
   width: 100%;
   box-sizing: border-box;
-  min-height: 64px;
+  min-height: 88px;
   resize: vertical;
-  padding: 10px 12px;
+  font-size: 15px;
+  padding: 12px 14px;
   border: 1px solid var(--line);
   border-radius: 10px;
   font: inherit;
