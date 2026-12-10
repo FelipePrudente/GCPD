@@ -113,7 +113,7 @@ function adicionarBolha(papel, html) {
   scrollChat();
 }
 
-function mostrarDigitando(ativo) {
+function mostrarDigitando(ativo, texto = "Consultando o agente de Pesquisa Salarial…") {
   const existente = document.getElementById("ps-chat-digitando");
   if (existente) existente.remove();
   if (!ativo) return;
@@ -121,9 +121,82 @@ function mostrarDigitando(ativo) {
   const el = document.createElement("div");
   el.id = "ps-chat-digitando";
   el.className = "chat-bolha chat-papel-assistente chat-digitando";
-  el.textContent = "Consultando o agente de Pesquisa Salarial…";
+  el.textContent = texto;
   host.appendChild(el);
   scrollChat();
+}
+
+const TAMANHO_LOTE_PERFIS = 5;
+
+function fatiarPerfis(lista, tamanho = TAMANHO_LOTE_PERFIS) {
+  const fatias = [];
+  for (let i = 0; i < lista.length; i += tamanho) {
+    fatias.push(lista.slice(i, i + tamanho));
+  }
+  return fatias;
+}
+
+function montarMensagemLote(lote, indice, total) {
+  const linhas = lote.map((perfil, i) => {
+    const senioridade = perfil.senioridade ? `, senioridade ${perfil.senioridade}` : "";
+    return `${i + 1}. ${perfil.cargo}${senioridade}`;
+  });
+  return [
+    "Faça a pesquisa salarial consolidada para TODOS os perfis abaixo.",
+    "Recorte: São Paulo / CLT (salário-base mensal bruto).",
+    "Responda com UMA tabela Markdown contendo as colunas:",
+    "Cargo | Senioridade | Faixa CLT (mín–máx) | Média | Fonte | Referência | Ano | Observação",
+    "Inclua uma linha por perfil. Se algum não tiver dado, escreva “Dado não localizado em fontes primárias.” na faixa.",
+    `Este é o lote ${indice} de ${total}. Responda apenas este lote.`,
+    "",
+    "Perfis:",
+    ...linhas,
+  ].join("\n");
+}
+
+function extrairTabelaMarkdown(texto) {
+  const linhas = String(texto || "").replace(/\r\n/g, "\n").split("\n");
+  for (let i = 0; i < linhas.length - 1; i += 1) {
+    const cab = celulasMarkdown(linhas[i]);
+    const sep = celulasMarkdown(linhas[i + 1]);
+    if (!cab || !sep || !ehSeparadorTabela(sep)) continue;
+    const corpo = [];
+    let j = i + 2;
+    while (j < linhas.length) {
+      const row = celulasMarkdown(linhas[j]);
+      if (!row) break;
+      if (!ehSeparadorTabela(row)) corpo.push(row);
+      j += 1;
+    }
+    return { cabecalho: cab, linhas: corpo };
+  }
+  return null;
+}
+
+function mesclarTabelasMarkdown(respostas) {
+  let cabecalho = null;
+  const linhas = [];
+  const extras = [];
+  respostas.forEach((texto) => {
+    const tabela = extrairTabelaMarkdown(texto);
+    if (tabela && tabela.linhas.length) {
+      if (!cabecalho) cabecalho = tabela.cabecalho;
+      tabela.linhas.forEach((row) => {
+        const completa = cabecalho.map((_, idx) => row[idx] || "");
+        linhas.push(completa);
+      });
+    } else if (String(texto || "").trim()) {
+      extras.push(String(texto).trim());
+    }
+  });
+  if (!linhas.length) return extras.join("\n\n");
+  const sep = cabecalho.map(() => "---");
+  const md = [
+    `| ${cabecalho.join(" | ")} |`,
+    `| ${sep.join(" | ")} |`,
+    ...linhas.map((row) => `| ${row.join(" | ")} |`),
+  ].join("\n");
+  return extras.length ? `${md}\n\n${extras.slice(0, 2).join("\n\n")}` : md;
 }
 
 function atualizarBotaoExportar() {
@@ -341,12 +414,103 @@ document.getElementById("ps-lista-perfis")?.addEventListener("click", (evento) =
     desenharPerfis();
   }
 });
-document.getElementById("ps-pesquisar-perfis")?.addEventListener("click", () => {
+async function pesquisarPerfisEmLotes() {
+  if (enviandoChat) return;
   if (!perfisPesquisa.length) {
     mensagem("Inclua ao menos um perfil na lista.");
     return;
   }
-  enviarChat({ mensagemTexto: montarMensagemPerfis() });
+
+  const lotes = fatiarPerfis(perfisPesquisa);
+  const textoUsuario = montarMensagemPerfis();
+  adicionarBolha("usuario", formatarMarkdownLeve(textoUsuario));
+
+  enviandoChat = true;
+  const botao = document.getElementById("ps-chat-enviar");
+  if (botao) botao.disabled = true;
+  desenharPerfis();
+  mensagem(
+    lotes.length > 1
+      ? `Pesquisando ${perfisPesquisa.length} perfis em ${lotes.length} lotes para evitar timeout…`
+      : "Consultando o agente de Pesquisa Salarial…",
+    "aviso",
+  );
+
+  const respostas = [];
+  const falhas = [];
+  try {
+    for (let i = 0; i < lotes.length; i += 1) {
+      mostrarDigitando(
+        true,
+        `Consultando lote ${i + 1} de ${lotes.length} (${lotes[i].length} perfis)…`,
+      );
+      const resposta = await fetch("/api/ia/pesquisa-salarial", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mensagem: montarMensagemLote(lotes[i], i + 1, lotes.length),
+          // Sem histórico grande: cada lote é independente e mais rápido.
+          historico: [],
+        }),
+      });
+      const corpo = await lerJson(resposta);
+      if (!resposta.ok || !corpo.ok) {
+        falhas.push(`Lote ${i + 1}: ${corpo.mensagem || "falha"}`);
+        continue;
+      }
+      const textoAssistente = String(corpo.mensagem || corpo.resposta || "");
+      if (textoAssistente.trim()) respostas.push(textoAssistente);
+      if (Array.isArray(corpo.historico) && corpo.historico.length) {
+        historicoChat = corpo.historico;
+      }
+    }
+
+    mostrarDigitando(false);
+    if (!respostas.length) {
+      throw new Error(
+        falhas[0] || "O agente do Copilot Studio não respondeu a tempo.",
+      );
+    }
+
+    const consolidado = lotes.length > 1
+      ? mesclarTabelasMarkdown(respostas)
+      : respostas[0];
+    adicionarBolha("assistente", formatarMarkdownLeve(consolidado));
+    ultimaRespostaMarkdown = consolidado;
+    historicoChat = [
+      ...historicoChat,
+      { papel: "usuario", texto: textoUsuario },
+      { papel: "assistente", texto: consolidado },
+    ].slice(-16);
+    const fonte = document.getElementById("ps-chat-fonte");
+    if (fonte) {
+      fonte.textContent = falhas.length
+        ? `Fonte: Copilot Studio · ${respostas.length}/${lotes.length} lotes (alguns falharam)`
+        : `Fonte: Copilot Studio · ${respostas.length}/${lotes.length} lotes`;
+    }
+    if (falhas.length) {
+      mensagem(`Pesquisa parcial: ${falhas.slice(0, 2).join(" | ")}`, "aviso");
+    } else {
+      mensagem(
+        lotes.length > 1
+          ? `Pesquisa concluída em ${lotes.length} lotes.`
+          : "Pesquisa concluída.",
+        "ok",
+      );
+    }
+  } catch (erro) {
+    mostrarDigitando(false);
+    mensagem(erro.message || "Falha na Pesquisa Salarial.");
+  } finally {
+    enviandoChat = false;
+    if (botao) botao.disabled = false;
+    desenharPerfis();
+    document.getElementById("ps-chat-entrada")?.focus();
+  }
+}
+
+document.getElementById("ps-pesquisar-perfis")?.addEventListener("click", () => {
+  pesquisarPerfisEmLotes();
 });
 document.getElementById("ps-exportar-word")?.addEventListener("click", () => exportarWord());
 document.getElementById("sei-logout")?.addEventListener("click", async () => {

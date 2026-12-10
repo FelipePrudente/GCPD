@@ -96,14 +96,24 @@ def _texto_atividade(atividade):
     return _texto(atividade.get("text")) or _texto(atividade.get("speak"))
 
 
-def _coletar_resposta(token, conversa_id, usuario_id, watermark_inicial=None, timeout=45, intervalo=1.0):
+def _coletar_resposta(token, conversa_id, usuario_id, watermark_inicial=None, timeout=45, intervalo=1.2):
     """Lê só atividades novas depois do watermark_inicial (após o nosso post)."""
     watermark = watermark_inicial
-    limite = time.time() + max(12, int(timeout))
+    limite = time.time() + max(20, int(timeout))
     partes = []
     vistos = set()
     while time.time() < limite:
-        atividades, watermark = _ler_atividades(token, conversa_id, watermark, timeout=20)
+        # Cada poll HTTP não deve consumir quase todo o orçamento do lote.
+        poll_timeout = min(25, max(10, int(limite - time.time())))
+        try:
+            atividades, watermark = _ler_atividades(
+                token, conversa_id, watermark, timeout=poll_timeout
+            )
+        except Exception:
+            if time.time() >= limite:
+                break
+            time.sleep(intervalo)
+            continue
         for atividade in atividades:
             if not _eh_resposta_bot(atividade, usuario_id):
                 continue
@@ -115,19 +125,32 @@ def _coletar_resposta(token, conversa_id, usuario_id, watermark_inicial=None, ti
             if texto:
                 partes.append(texto)
         if partes:
-            # Pequena espera por continuação da mesma resposta.
-            time.sleep(0.9)
-            atividades2, watermark = _ler_atividades(token, conversa_id, watermark, timeout=15)
-            for atividade in atividades2:
-                if not _eh_resposta_bot(atividade, usuario_id):
-                    continue
-                aid = _texto(atividade.get("id")) or _texto_atividade(atividade)
-                if aid in vistos:
-                    continue
-                vistos.add(aid)
-                texto = _texto_atividade(atividade)
-                if texto:
-                    partes.append(texto)
+            # Espera por continuação/streaming da mesma resposta.
+            quietude = 0
+            while time.time() < limite and quietude < 3:
+                time.sleep(1.0)
+                try:
+                    atividades2, watermark = _ler_atividades(
+                        token, conversa_id, watermark, timeout=15
+                    )
+                except Exception:
+                    break
+                novos = 0
+                for atividade in atividades2:
+                    if not _eh_resposta_bot(atividade, usuario_id):
+                        continue
+                    aid = _texto(atividade.get("id")) or _texto_atividade(atividade)
+                    if aid in vistos:
+                        continue
+                    vistos.add(aid)
+                    texto = _texto_atividade(atividade)
+                    if texto:
+                        partes.append(texto)
+                        novos += 1
+                if novos:
+                    quietude = 0
+                else:
+                    quietude += 1
             return "\n\n".join(partes).strip()
         time.sleep(intervalo)
     raise RuntimeError("O agente do Copilot Studio não respondeu a tempo.")
@@ -173,7 +196,7 @@ def responder_copilot(prompt, timeout=45, secret=None, agent_name=None):
     return texto, f"Copilot Studio ({nome})"
 
 
-def responder_copilot_pesquisa(prompt, timeout=60):
+def responder_copilot_pesquisa(prompt, timeout=120):
     """Chama o agente Copilot dedicado à Pesquisa Salarial."""
     cfg = carregar_ia_config()
     secret = _texto(cfg.get("copilot_pesquisa_directline_secret"))
