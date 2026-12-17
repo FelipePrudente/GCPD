@@ -2074,11 +2074,10 @@ document.getElementById("painel-encaixe").addEventListener("click", (evento) => 
 });
 document.addEventListener("keydown", (evento) => {
   if (evento.key !== "Escape") return;
+  // Não fecha painéis de preenchimento (Doc. Modelo / processo) com Escape:
+  // em multi-monitor o foco muda com frequência e o usuário perde o formulário.
   fecharEncaixe();
   fecharPainelSei();
-  fecharPainelTipoProcesso();
-  fecharPainelDecreto();
-  fecharPainelContratacao();
   fecharPainelInclusaoDocumento();
   fecharPainelNovo();
   fecharBuscaSei();
@@ -2149,9 +2148,6 @@ document.getElementById("tipo-processo-voltar").addEventListener("click", () => 
   fecharPainelTipoProcesso();
   abrirPainelNovo();
 });
-document.getElementById("painel-tipo-processo").addEventListener("click", (evento) => {
-  if (evento.target.id === "painel-tipo-processo") fecharPainelTipoProcesso();
-});
 document.getElementById("tipo-processo-continuar").addEventListener("click", continuarNovoComTipo);
 document.getElementById("adicionar-tipo-processo").addEventListener("click", adicionarTipoProcessoSei);
 document.getElementById("novo-tipo-processo").addEventListener("keydown", (evento) => {
@@ -2173,9 +2169,10 @@ document.getElementById("filtro-tipo-processo").addEventListener("input", desenh
 document.getElementById("filtro-tipo-processo").addEventListener("focus", desenharTiposProcessoSei);
 document.getElementById("filtro-tipo-processo").addEventListener("click", desenharTiposProcessoSei);
 
-document.getElementById("decreto-fechar").addEventListener("click", fecharPainelDecreto);
-document.getElementById("painel-decreto").addEventListener("click", (evento) => {
-  if (evento.target.id === "painel-decreto") fecharPainelDecreto();
+document.getElementById("decreto-fechar").addEventListener("click", () => {
+  lerFormularioProcessoSei();
+  localStorage.setItem(chave, JSON.stringify(dados));
+  fecharPainelDecreto();
 });
 document.getElementById("decreto-voltar").addEventListener("click", () => {
   lerFormularioProcessoSei();
@@ -2211,9 +2208,9 @@ document.getElementById("decreto-adicionar-interessado").addEventListener("click
 });
 document.getElementById("decreto-assuntos").addEventListener("click", removerItemProcessoSei);
 document.getElementById("decreto-interessados").addEventListener("click", removerItemProcessoSei);
-document.getElementById("contratacao-fechar").addEventListener("click", fecharPainelContratacao);
-document.getElementById("painel-contratacao").addEventListener("click", (evento) => {
-  if (evento.target.id === "painel-contratacao") fecharPainelContratacao();
+document.getElementById("contratacao-fechar").addEventListener("click", () => {
+  salvar();
+  fecharPainelContratacao();
 });
 document.getElementById("contratacao-voltar").addEventListener("click", () => {
   salvar();
@@ -2224,9 +2221,6 @@ document.getElementById("contratacao-criar-sei").addEventListener("click", criar
 document.getElementById("contratacao-anexar-documento").addEventListener("click", abrirPainelDocumentoInternoSei);
 document.getElementById("documento-interno-sei-fechar").addEventListener("click", fecharPainelDocumentoInternoSei);
 document.getElementById("documento-interno-sei-cancelar").addEventListener("click", fecharPainelDocumentoInternoSei);
-document.getElementById("painel-documento-interno-sei").addEventListener("click", (evento) => {
-  if (evento.target.id === "painel-documento-interno-sei") fecharPainelDocumentoInternoSei();
-});
 document.getElementById("documento-interno-sei-form").addEventListener("submit", cadastrarDocumentoInternoNoSei);
 document.getElementById("sei-doc-id-serie")?.addEventListener("change", () => {
   aplicarSugestoesCamposPorTipoDocumento();
@@ -2267,9 +2261,6 @@ document.getElementById("preencher-secao-fechar")?.addEventListener("click", () 
 });
 document.getElementById("preencher-secao-voltar")?.addEventListener("click", () => {
   voltarDoFormularioParaListaDocumentos();
-});
-document.getElementById("painel-preencher-secao")?.addEventListener("click", (evento) => {
-  if (evento.target.id === "painel-preencher-secao") voltarDoFormularioParaListaDocumentos();
 });
 document.getElementById("documento-interno-sei-formulario-selecionar").addEventListener("click", selecionarFormularioDocumentoSei);
 document.getElementById("documento-interno-sei-visualizar").addEventListener("click", visualizarFormularioDocumentoSei);
@@ -3884,13 +3875,37 @@ async function navegarParaFormularioDocumentoSei() {
   if (seletor && seletor.options.length && seletor.selectedIndex < 0) {
     seletor.selectedIndex = 0;
   }
-  if (seletor?.value) mostrarConteudoSecaoAtual();
+  const hostCampos = campo("documento-interno-sei-formulario-campos");
+  const jaTemPreenchimento = Boolean(
+    formularioDocumentoSeiSelecionado &&
+    hostCampos &&
+    hostCampos.children.length > 0,
+  );
+  const previaJaGerada = Boolean(conteudoHtmlFormularioSei);
+  if (seletor?.value && !jaTemPreenchimento) mostrarConteudoSecaoAtual();
   const painel = campo("painel-preencher-secao");
   if (painel) painel.classList.remove("oculto");
   definirVisibilidadeAssistenteIaFlutuante(true);
   const painelForm = campo("documento-interno-sei-formulario-painel");
   if (painelForm) painelForm.classList.remove("oculto");
-  campo("documento-interno-sei-formulario-campos").replaceChildren();
+
+  // Reabertura do mesmo fluxo: mantém campos e prévia já preenchidos.
+  if (jaTemPreenchimento) {
+    campo("documento-interno-sei-visualizar").classList.toggle("oculto", !formularioDocumentoSeiSelecionado);
+    if (previaJaGerada) {
+      campo("documento-interno-sei-previa")?.classList.remove("oculto");
+      campo("documento-interno-sei-alterar").disabled = false;
+    }
+    const msg = campo("preencher-secao-mensagem");
+    if (msg) {
+      msg.textContent = "Formulário restaurado com o preenchimento anterior. Revise antes de incluir o conteúdo.";
+      msg.className = "aviso";
+      msg.classList.remove("oculto");
+    }
+    return;
+  }
+
+  hostCampos?.replaceChildren();
   campo("documento-interno-sei-visualizar").classList.add("oculto");
   limparPreviaFormularioDocumentoSei();
   formularioDocumentoSeiSelecionado = null;
