@@ -14,10 +14,10 @@ PADRAO = {
     "google_api_key": "",
     "openai_api_key": "",
     "copilot_directline_secret": "",
-    "copilot_agent_name": "GCPD Assistente SEI",
+    "copilot_agent_name": "Athena Assistente SEI",
     "copilot_bot_schema": "cr1bc_assistenteprocesso_B35ZPq",
     "copilot_pesquisa_directline_secret": "",
-    "copilot_pesquisa_agent_name": "GCPD Pesquisa Salarial",
+    "copilot_pesquisa_agent_name": "Athena Pesquisa Salarial",
     "modelo_google": "gemini-3.5-flash-lite",
     "modelo_openai": "gpt-4o-mini",
 }

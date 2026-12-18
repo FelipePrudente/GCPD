@@ -159,7 +159,7 @@ def exportar_pesquisa_salarial_word(markdown=None, historico=None, pasta=None):
     titulo(doc, "Pesquisa Salarial de Mercado - Subsídio para TR e ETP")
     paragrafo(
         doc,
-        "Documento gerado a partir da consulta ao agente de Pesquisa Salarial do GCPD. "
+        "Documento gerado a partir da consulta ao agente de Pesquisa Salarial do Athena. "
         "As tabelas e textos abaixo reproduzem a resposta consolidada da pesquisa.",
     )
     subtitulo(doc, "Resultado da pesquisa")

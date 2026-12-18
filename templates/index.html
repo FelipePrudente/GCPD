@@ -3,15 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>GCPD — Abertura de processo</title>
+  <title>Athena — Abertura de processo</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='estilo.css') }}?v=gerencias-cadastro" />
 </head>
 <body>
 <header>
   <div class="cabecalho">
-    <p class="marca">GCPD · PRODESP</p>
+    <p class="marca">Athena</p>
     <h1>Abertura de processo</h1>
-    <p>Crie o processo diretamente no SEI de homologação pelo Doc. Modelo de abertura. O GCPD salva localmente os dados e o protocolo retornado pelo SEI, sem gerar um número GCPD. A geração de documentos continua local, em Word, para revisão e posterior inclusão no processo.</p>
+    <p>Crie o processo diretamente no SEI de homologação pelo Doc. Modelo de abertura. Athena salva localmente os dados e o protocolo retornado pelo SEI, sem gerar um número Athena. A geração de documentos continua local, em Word, para revisão e posterior inclusão no processo.</p>
     <div class="sei-conexao" aria-live="polite">
       <span id="sei-sessao-status">Não conectado ao SEI</span>
       <button type="button" class="acao" id="sei-logout">Desconectar</button>
@@ -36,7 +36,7 @@
           <button type="button" class="primario" id="abrir-pesquisa-salarial" title="Consultar faixas salariais com o agente Copilot">Pesquisa Salarial</button>
         </div>
       </div>
-      <p class="ajuda">Os novos processos entram nesta grade após serem criados no SEI; o protocolo SEI é a identificação oficial e não é gerado código GCPD. Clique em uma linha para consultar o processo e os documentos. Marque um ou mais itens para excluir, ou use o ícone de lixeira em Ações.</p>
+      <p class="ajuda">Os novos processos entram nesta grade após serem criados no SEI; o protocolo SEI é a identificação oficial e não é gerado código Athena. Clique em uma linha para consultar o processo e os documentos. Marque um ou mais itens para excluir, ou use o ícone de lixeira em Ações.</p>
       <p id="mensagem-principal" class="erro oculto"></p>
       <div class="barra-filtro-processos">
         <label class="sr-only" for="filtro-processos">Filtrar processos</label>
@@ -55,7 +55,7 @@
               <th class="col-check">
                 <input type="checkbox" id="processos-marcar-todos" title="Marcar todos desta página" aria-label="Marcar todos os processos desta página" />
               </th>
-              <th>Código GCPD (legado)</th>
+              <th>Código Athena (legado)</th>
               <th>Tipo de processo</th>
               <th>Nº SEI</th>
               <th>Assunto</th>
@@ -217,7 +217,7 @@
     <div id="lista-docs" class="resultado"></div>
     <div class="barra barra-anexos">
       <button type="button" class="primario" id="incluir-documento" disabled>Incluir documento no processo</button>
-      <span class="ajuda">Demonstração local: o documento ficará salvo no GCPD, sem envio ao SEI.</span>
+      <span class="ajuda">Demonstração local: o documento ficará salvo no Athena, sem envio ao SEI.</span>
     </div>
     <p id="documentos-anexados-mensagem" class="ok oculto" role="status" aria-live="polite"></p>
     <div id="documentos-anexados" class="lista-documentos-anexados"></div>
@@ -304,7 +304,7 @@
             <p id="ia-copilot-pesquisa-status" class="ajuda"></p>
           </div>
           <div class="campo"><label for="ia-copilot-pesquisa-nome">Nome do agente Pesquisa Salarial</label>
-            <input id="ia-copilot-pesquisa-nome" placeholder="GCPD Pesquisa Salarial" autocomplete="off" />
+            <input id="ia-copilot-pesquisa-nome" placeholder="Athena Pesquisa Salarial" autocomplete="off" />
           </div>
           <div class="campo largo"><label for="ia-google-key">API Key do Google (opcional)</label>
             <input id="ia-google-key" type="password" placeholder="Opcional" autocomplete="off" />
@@ -552,7 +552,7 @@
         <h2 id="sei-titulo">Registrar número SEI</h2>
         <button type="button" class="acao" id="sei-fechar">Fechar</button>
       </div>
-      <p class="ajuda">Registre aqui um número de processo criado fora do GCPD. Esta ação não envia dados ao SEI.</p>
+      <p class="ajuda">Registre aqui um número de processo criado fora do Athena. Esta ação não envia dados ao SEI.</p>
       <p id="sei-processo" class="codigo-processo"></p>
       <div class="campo">
         <label for="numero-sei">Número SEI</label>
@@ -624,7 +624,7 @@
         <h2 id="decreto-titulo">Iniciar processo — Decreto</h2>
         <button type="button" class="acao" id="decreto-fechar">Fechar</button>
       </div>
-      <p class="ajuda">Preencha os dados de autuação e crie o processo diretamente no SEI. Os dados e o protocolo serão registrados no GCPD automaticamente.</p>
+      <p class="ajuda">Preencha os dados de autuação e crie o processo diretamente no SEI. Os dados e o protocolo serão registrados no Athena automaticamente.</p>
 
       <fieldset class="grupo-decreto">
         <legend>Protocolo</legend>
@@ -991,7 +991,7 @@
         <h2 id="incluir-documento-titulo">Incluir documento no processo</h2>
         <button type="button" class="acao" id="incluir-documento-fechar">Fechar</button>
       </div>
-      <p class="ajuda">Demonstração local. O conteúdo será convertido para o editor e salvo como anexo do processo no GCPD; nada será enviado ao SEI.</p>
+      <p class="ajuda">Demonstração local. O conteúdo será convertido para o editor e salvo como anexo do processo no Athena; nada será enviado ao SEI.</p>
 
       <section id="etapa-documento-selecao">
         <div class="grade">

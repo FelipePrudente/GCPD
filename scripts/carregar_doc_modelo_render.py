@@ -237,7 +237,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(
         description="Carrega o Relatório de justificativa - Contrato no Render com grupos/tags."
     )
-    parser.add_argument("--url", default=URL_PADRAO, help="URL base do GCPD no Render")
+    parser.add_argument("--url", default=URL_PADRAO, help="URL base do Athena no Render")
     parser.add_argument("--json", default=str(JSON_PADRAO), help="Pacote JSON local")
     parser.add_argument(
         "--cookie",

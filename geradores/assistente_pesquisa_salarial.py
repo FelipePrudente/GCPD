@@ -56,7 +56,7 @@ def _contar_perfis_solicitados(mensagem):
 
 def _montar_prompt(mensagem, historico, *, lote_info=""):
     partes = [
-        "Você é o agente de Pesquisa Salarial do GCPD/PRODESP.",
+        "Você é o agente de Pesquisa Salarial do Athena/PRODESP.",
         "Responda em português do Brasil, de forma objetiva.",
         "Aceite e consolide VÁRIOS perfis/cargos na mesma resposta.",
         "Quando houver mais de um perfil, devolva UMA tabela Markdown com uma linha por perfil.",
@@ -204,7 +204,7 @@ def conversar(mensagem="", historico=None):
         return {
             "ok": True,
             "mensagem": SAUDACAO,
-            "fonte": "GCPD",
+            "fonte": "Athena",
             "historico": historico,
         }
 

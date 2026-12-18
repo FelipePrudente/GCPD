@@ -1643,7 +1643,7 @@ function desenharDocumentosAnexados(processoId, documentos) {
   });
   definirMensagemDocumento(
     "documentos-anexados-mensagem",
-    documentos.length ? `${documentos.length} documento(s) salvo(s) no GCPD. Não foram enviados ao SEI.` : "",
+    documentos.length ? `${documentos.length} documento(s) salvo(s) no Athena. Não foram enviados ao SEI.` : "",
     "ok",
   );
 }
@@ -3662,7 +3662,7 @@ async function prepararEtapaConteudoDocumentoSei(estado, opcoes = {}) {
       "O SEI confirmou o cadastro, mas não retornou o ID do documento. Consulte o documento no SEI e não repita o cadastro.";
   } else if (estado.status === "vinculo_pendente") {
     campo("documento-interno-sei-etapa-status").textContent =
-      `O SEI confirmou o cadastro do documento ${estado.id_documento}, mas o GCPD não conseguiu associá-lo ao processo. Não repita o cadastro; solicite suporte ao administrador.`;
+      `O SEI confirmou o cadastro do documento ${estado.id_documento}, mas Athena não conseguiu associá-lo ao processo. Não repita o cadastro; solicite suporte ao administrador.`;
   } else if (estado.status === "concluido") {
     campo("documento-interno-sei-etapa-status").textContent =
       `Conteúdo enviado ao SEI para o documento ${estado.protocolo || estado.id_documento}.`;
@@ -3673,7 +3673,7 @@ async function prepararEtapaConteudoDocumentoSei(estado, opcoes = {}) {
   if (estado.status === "vinculo_pendente") {
     campo("documento-interno-sei-conteudo").classList.remove("oculto");
     mensagemConteudoDocumentoInternoSei(
-      "A associação local falhou. Por segurança, o GCPD bloqueou a alteração deste documento.",
+      "A associação local falhou. Por segurança, Athena bloqueou a alteração deste documento.",
       "erro",
     );
     return;
@@ -5741,7 +5741,7 @@ document.getElementById("ia-campo-prompt")?.addEventListener("keydown", (evento)
 });
 
 const ROTULOS_CONSULTA = {
-  codigo: "Código GCPD",
+  codigo: "Código Athena",
   numero_sei: "Nº SEI",
   id_procedimento_sei: "ID do procedimento SEI",
   tipo: "Operação",

@@ -159,7 +159,7 @@ def exigir_autenticacao_sei():
     if request.endpoint in permitidos or _sessao_sei_atual():
         return None
     if request.path.startswith("/api/"):
-        return jsonify({"ok": False, "mensagem": "Conecte-se ao SEI para acessar o GCPD."}), 401
+        return jsonify({"ok": False, "mensagem": "Conecte-se ao SEI para acessar Athena."}), 401
     return redirect("/")
 
 
@@ -320,7 +320,7 @@ def normalizar(bruto, exigir_pacote_completo=True):
                 f"{dados['tecnologia'].upper()}"
             )
         if not dados["assunto"]:
-            dados["assunto"] = "Documento gerado pelo GCPD"
+            dados["assunto"] = "Documento gerado pelo Athena"
         return dados
     faltas = []
     obrigatorios = [
@@ -1053,7 +1053,7 @@ def login_sei():
     if not _conexao_sei_segura():
         return jsonify({
             "ok": False,
-            "mensagem": "Acesse o GCPD por HTTPS para enviar suas credenciais do SEI.",
+            "mensagem": "Acesse Athena por HTTPS para enviar suas credenciais do SEI.",
         }), 400
     bruto = request.get_json(silent=True)
     if not isinstance(bruto, dict):
@@ -1208,7 +1208,7 @@ def _executar_criacao_processo_sei(processo_id, cadastro, dados_tipo, sessao_sei
         return jsonify({
             "ok": False,
             "mensagem": (
-                f"O SEI criou o processo {retorno['protocolo']}, mas o GCPD não conseguiu "
+                f"O SEI criou o processo {retorno['protocolo']}, mas Athena não conseguiu "
                 f"salvar o retorno localmente: {erro}"
             ),
             "processo_criado": True,
@@ -1335,7 +1335,7 @@ def criar_documento_interno_no_sei(processo_id):
             )
         except (ValueError, banco.ErroBanco):
             app.logger.exception(
-                "O SEI confirmou o documento %s, mas o GCPD não conseguiu associá-lo ao processo %s.",
+                "O SEI confirmou o documento %s, mas Athena não conseguiu associá-lo ao processo %s.",
                 documento["id_documento"],
                 processo_id,
             )
@@ -1343,7 +1343,7 @@ def criar_documento_interno_no_sei(processo_id):
                 "ok": False,
                 "mensagem": (
                     f"O SEI confirmou o cadastro do documento {documento['id_documento']}, "
-                    "mas o GCPD não conseguiu registrá-lo localmente. Não repita o cadastro; "
+                    "mas Athena não conseguiu registrá-lo localmente. Não repita o cadastro; "
                     "consulte o administrador do sistema."
                 ),
                 "documento": documento,

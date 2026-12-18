@@ -41,7 +41,7 @@ def _iniciar_conversa(secret, usuario_id, timeout=25):
         "POST",
         f"{DIRECT_LINE}/conversations",
         token=secret,
-        corpo={"user": {"id": usuario_id, "name": "GCPD"}},
+        corpo={"user": {"id": usuario_id, "name": "Athena"}},
         timeout=timeout,
     )
     conversa = _texto(dados.get("conversationId"))
@@ -65,7 +65,7 @@ def _enviar_mensagem(token, conversa_id, texto, usuario_id, timeout=30):
         token=token,
         corpo={
             "type": "message",
-            "from": {"id": usuario_id, "name": "GCPD"},
+            "from": {"id": usuario_id, "name": "Athena"},
             "text": texto,
             "locale": "pt-BR",
         },
@@ -191,7 +191,7 @@ def responder_copilot(prompt, timeout=45, secret=None, agent_name=None):
     nome = (
         _texto(agent_name)
         or _texto(cfg.get("copilot_agent_name"))
-        or "GCPD Assistente SEI"
+        or "Athena Assistente SEI"
     )
     return texto, f"Copilot Studio ({nome})"
 
@@ -206,5 +206,5 @@ def responder_copilot_pesquisa(prompt, timeout=120):
             "Em Configurações → IA / API, cole o Segredo 1 do agente Pesquisa Salarial, "
             "ou defina COPILOT_PESQUISA_DIRECTLINE_SECRET no Render."
         )
-    nome = _texto(cfg.get("copilot_pesquisa_agent_name")) or "GCPD Pesquisa Salarial"
+    nome = _texto(cfg.get("copilot_pesquisa_agent_name")) or "Athena Pesquisa Salarial"
     return responder_copilot(prompt, timeout=timeout, secret=secret, agent_name=nome)

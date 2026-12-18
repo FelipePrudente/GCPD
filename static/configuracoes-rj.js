@@ -1571,7 +1571,7 @@
     if (pesquisaSecret) pesquisaSecret.value = "";
     const pesquisaNome = document.getElementById("ia-copilot-pesquisa-nome");
     if (pesquisaNome) {
-      pesquisaNome.value = corpo.copilot_pesquisa_agent_name || "GCPD Pesquisa Salarial";
+      pesquisaNome.value = corpo.copilot_pesquisa_agent_name || "Athena Pesquisa Salarial";
     }
     document.getElementById("ia-google-key").placeholder = corpo.google_configurado
       ? `Configurada: ${corpo.google_api_key_mascarada}`
